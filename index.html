@@ -1813,6 +1813,11 @@ run();
   html body #view #qtSum{grid-template-columns:minmax(0,1.45fr) minmax(0,1.55fr) repeat(4,minmax(0,1fr))}
 }
 @media (min-width:901px){
+  /* dòng trong bảng khít hơn: muốn thưa/khít hơn thì sửa số 24px và 21px */
+  html body #view table tbody td{height:24px;padding-top:1px;padding-bottom:1px;line-height:1.3}
+  html body #view table tbody tr:not(.gh):not(.sub) td input:not([type=checkbox]){height:21px;min-height:0;padding-top:0;padding-bottom:0}
+  html body #view table tbody td .pill{padding-top:0;padding-bottom:0;line-height:1.55}
+  html body #view table tbody td .btn{padding-top:0;padding-bottom:0;min-height:0;height:21px}
   /* chân bảng: Xem thêm và phần giải thích cách tính */
   html body #view .sec>div:has(>#xemThem){padding:0!important;font-size:11.5px}
   html body #view #xemThem{padding:1px 10px;font-size:11.5px;min-height:0;height:22px}
