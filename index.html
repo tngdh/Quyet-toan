@@ -528,7 +528,7 @@ h1{font-size:19px}
       <h1 id="title">Tổng quan đơn hàng</h1>
       <div class="ctl">
         <span class="lb">Kỳ xuất hàng</span><select id="py" aria-label="Lọc theo năm"></select><select id="pm" aria-label="Lọc theo tháng"></select><span class="sep"></span><span class="lb">Ngày tham chiếu</span><span class="datebox"><input type="text" id="today" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy" autocomplete="off" aria-label="Ngày tham chiếu (dd/mm/yyyy)"><span class="cal" title="Chọn ngày"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><input type="date" id="todayNat" tabindex="-1" aria-label="Chọn ngày từ lịch"></span></span><button class="btn" id="todayReset" type="button">Hôm nay</button>
-        <span id="stamp" class="stamp">Đang tải dữ liệu…</span><button class="btn" id="reload" type="button"><span class="spin">↻</span> <span id="reloadTx">Tải lại</span></button>
+        <span id="stamp" class="stamp"></span><button class="btn" id="reload" type="button"><span class="spin">↻</span> <span id="reloadTx">Tải lại</span></button>
       </div>
     </div>
     <div id="view"><div class="panel empty">Đang tải dữ liệu…</div></div>
@@ -1433,7 +1433,7 @@ function clock(){var d=new Date(),p=function(n){return (n<10?'0':'')+n};return p
 function load(){
   if(loading){again=true;return}
   loading=true;setBusy(true);
-  var st=$('stamp');st.className='stamp';st.textContent='Đang đọc Google Sheet…';
+  var st=$('stamp');st.className='stamp';st.textContent='';
   var done=function(){loading=false;setBusy(false);if(again){again=false;load()}};
   var fail=function(e){
     var m=e&&e.message?e.message:String(e);
