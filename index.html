@@ -932,7 +932,7 @@ function qtParts(){
       var rng=m.dmmin==null?'–':(m.dmmin===m.dmmax?fmtd(m.dmmin,3):fmtd(m.dmmin,3)+' – '+fmtd(m.dmmax,3));
       h+='<tr class="click" title="Bấm để xem các dòng Mã NPL" data-lot="'+esc(key)+'">'+(all?'<td class="sticky">'+mh(r.o.ma)+'</td><td>':'<td class="sticky">')+'<b>'+esc(m.vt)+'</b></td><td>'+esc(dvtGon(m.dvt))+'</td><td class="num">'+m.lots+'</td>'+(all?'<td class="num">'+fmt(r.o.ds)+'</td>':'')+'<td class="num">'+ttGoc(m.m0||m)+'</td><td class="num">'+ttInput(m.m0||m,r.o)+'</td><td class="num muted">'+rng+'</td><td class="num">'+(r.need==null?'–':fmt(r.need))+'</td><td class="num">'+fmt(r.xuat)+'</td><td class="num">'+dc+'</td><td class="num">'+pc+'</td><td>'+res+'</td><td>'+vtNote(m)+'</td></tr>';
       if(S.open[key])h+='<tr class="sub"><td colspan="'+(all?14:12)+'"><div style="overflow:auto"><table class="lots"><thead><tr><th>Mã NPL</th><th>Màu vật tư</th><th>Cỡ / khổ</th><th class="num">SL xuất</th><th class="num">Định mức</th></tr></thead><tbody>'+(D.lotsBy[key]||[]).map(function(l){return '<tr><td>'+esc(l[2])+'</td><td>'+esc(l[5]||'–')+'</td><td>'+esc(l[6]||'–')+'</td><td class="num">'+fmt(l[3])+'</td><td class="num">'+(l[4]==null?'–':fmtd(l[4],3))+'</td></tr>'}).join('')+'</tbody></table></div></td></tr>'});
-    h+='</tbody>'+footQT(khop,all,tv)+'</table></div>'+them}
+    h+='</tbody>'+(vq?footQT(khop,all,tv):'')+'</table></div>'+them}
   $('qtBody').innerHTML=h;
   if($('xemThem'))$('xemThem').onclick=function(){S.qn+=BUOC;qtParts()};
   if($('thr'))$('thr').onchange=function(e){S.thr=Math.max(0,+e.target.value||0);qtParts();updBadge()};
