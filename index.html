@@ -701,7 +701,7 @@ function suggest(qraw,list){
 /* ---------- Quyết toán: tính ---------- */
 /* viết gọn đơn vị tính khi hiển thị, dữ liệu trong sheet giữ nguyên */
 function dvtGon(v){return /^\s*kilo[\s-]*gram(me)?s?\s*$/i.test(v)?'Kgs':v}
-/* SL vật tư nhập tay (khi 1 vật tư chỉ dùng cho một phần số sản phẩm, ví dụ chia theo màu).
+/* SL Màu/Cỡ nhập tay (khi 1 vật tư chỉ dùng cho một phần số sản phẩm, ví dụ chia theo màu).
    Lưu cùng sheet GhiChu, khóa w4||mã hàng||vật tư, dạng "SL:300" */
 function slKey(m){return 'w4||'+m.ma+'||'+m.vt}
 function slSo(v){var t=String(v||'');if(t.indexOf('SL:')!==0)return null;var n=+t.slice(3);return n>0?n:null}
@@ -980,11 +980,11 @@ function viewQT(){
    '<div class="panel picker"><label class="cmb"><div class="combo"><input id="cb" aria-label="Mã hàng" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="cbl" placeholder="Gõ mã hàng hoặc khách hàng…"><div class="list" id="cbl" role="listbox" hidden></div></div></label>'+
    '<label><input type="search" aria-label="Tên vật tư" id="vtQ" value="'+esc(S.vtq)+'" placeholder="Lọc tên vật tư"></label>'+
    '<div id="qtSeg"></div>'+noteBar().replace('<button','<button type="button" class="btn primary" id="ttSave" hidden></button><button')+'</div>'+
-   '<div class="cards" id="qtSum"></div><div id="ktBar" hidden></div><div class="panel sec" id="qtBody"></div>'+
-   '<details class="panel how"><summary>Cách quyết toán đang áp dụng (bản phác thảo)</summary><ul>'+
+   '<div class="cards" id="qtSum"></div><div class="panel sec" id="qtBody"></div>'+
+   '<div class="duoi"><div id="ktBar" hidden></div><details class="panel how"><summary>Cách quyết toán đang áp dụng (bản phác thảo)</summary><ul>'+
    '<li><b>Thực xuất</b> = Xuất sản xuất + Xuất A12-H11 − Nhập lại sau sản xuất, gộp theo <b>mã hàng + tên vật tư</b>. Định mức lấy từ sheet DataDM, nhiều định mức thì lấy <b>bình quân cộng</b>, kèm khoảng min–max.</li>'+
-   '<li><b>Nhu cầu</b> = ĐM (ĐM QT nếu có điền, không thì ĐM bình quân) × <b>SL vật tư</b>; để trống SL vật tư thì nhân với Doanh số. <b>Chênh lệch</b> = Thực xuất − Nhu cầu. Số dương là xuất vượt định mức.</li>'+
-   '<li>Mọi vật tư có định mức đều tính Nhu cầu và Chênh lệch. Lệch quá 1% là <i>Xuất thiếu</i> hoặc <i>Xuất vượt</i> (khi xem <i>Tất cả mã hàng</i> thì theo ngưỡng % tự đặt). Dòng đang lệch quá ±1% và đã lưu ghi chú sẽ hiện ở thẻ <i>Vật tư cần xử lý</i>. Có nhập <b>ĐM QT</b> thì Nhu cầu tính theo số đó; để trống thì dùng ĐM bình quân. Vật tư chưa có định mức gắn nhãn <i>Chưa điền ĐM</i>.</li></ul></details>';
+   '<li><b>Nhu cầu</b> = ĐM (ĐM QT nếu có điền, không thì ĐM bình quân) × <b>SL Màu/Cỡ</b>; để trống SL Màu/Cỡ thì nhân với Doanh số. <b>Chênh lệch</b> = Thực xuất − Nhu cầu. Số dương là xuất vượt định mức.</li>'+
+   '<li>Mọi vật tư có định mức đều tính Nhu cầu và Chênh lệch. Lệch quá 1% là <i>Xuất thiếu</i> hoặc <i>Xuất vượt</i> (khi xem <i>Tất cả mã hàng</i> thì theo ngưỡng % tự đặt). Dòng đang lệch quá ±1% và đã lưu ghi chú sẽ hiện ở thẻ <i>Vật tư cần xử lý</i>. Có nhập <b>ĐM QT</b> thì Nhu cầu tính theo số đó; để trống thì dùng ĐM bình quân. Vật tư chưa có định mức gắn nhãn <i>Chưa điền ĐM</i>.</li></ul></details></div>';
   setupCombo();
   bindNotes($('qtBody'));
   $('ttSave').onclick=ttSave;
@@ -1067,7 +1067,7 @@ function qtParts(){
   }else S.qkey='';
   if(!f.length)h+='<div class="empty">Không có vật tư khớp bộ lọc.</div>';
   else{
-    h+='<div class="scroll"><table'+(all?' class="tatca"':'')+'><thead><tr>'+(all?'<th class="sticky">Mã hàng</th><th>Tên vật tư</th>':'<th class="sticky">Tên vật tư</th>')+'<th class="num slcol">SL vật tư</th><th>ĐVT</th><th class="num">Số mã NPL</th>'+(all?'<th class="num">Doanh số</th>':'')+'<th class="num">ĐM bình quân</th><th class="num dmqt">ĐM QT</th><th class="num">Min – Max ĐM</th><th class="num">Nhu cầu</th><th class="num">Thực xuất</th><th class="num">Chênh lệch</th><th class="num">%</th><th>Kết quả</th><th>Ghi chú</th></tr></thead><tbody>';
+    h+='<div class="scroll"><table'+(all?' class="tatca"':'')+'><thead><tr>'+(all?'<th class="sticky">Mã hàng</th><th>Tên vật tư</th>':'<th class="sticky">Tên vật tư</th>')+'<th class="num slcol">SL Màu/Cỡ</th><th>ĐVT</th><th class="num">Số mã NPL</th>'+(all?'<th class="num">Doanh số</th>':'')+'<th class="num">ĐM bình quân</th><th class="num dmqt">ĐM QT</th><th class="num">Min – Max ĐM</th><th class="num">Nhu cầu</th><th class="num">Thực xuất</th><th class="num">Chênh lệch</th><th class="num">%</th><th>Kết quả</th><th>Ghi chú</th></tr></thead><tbody>';
     f.forEach(function(r){
       var m=r.m,key=m.ma+'||'+m.vt,res,dc='',pc='';
       if(r.tag==='ok'){dc=mauVT(r.pct,sfmt(r.diff),tv);pc=mauVT(r.pct,spct(r.pct*100),tv);
@@ -1100,19 +1100,19 @@ function ttApply(m){
   if(v!=null){c.btp=0;c.dmv=v===''?dmGoc(m):+v}
   if(s!=null)c.sl=slSo(s);
   c.m0=m;return c}
-/* ô SL vật tư: nhận 300, 1.000 (dấu chấm ngăn hàng nghìn) hoặc 12,5 */
+/* ô SL Màu/Cỡ: nhận 300, 1.000 (dấu chấm ngăn hàng nghìn) hoặc 12,5 */
 var nfSL=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:3});
 function slDoc(t){t=String(t).replace(/\s/g,'');if(t==='')return '';
   if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t))t=t.replace(/\./g,'');
   t=t.replace(',','.');return /^\d+(\.\d+)?$/.test(t)&&+t>0?'SL:'+(+t):null}
 function slInput(m,o){
   var k=slKey(m),pend=S.noteEdit[k]!=null,v=slSo(pend?S.noteEdit[k]:D.notes[k]);
-  return '<input type="text" inputmode="decimal" class="slvt'+(pend?' has':(v!=null?' on':''))+'" data-sl="'+esc(k)+'" value="'+(v==null?'':nfSL.format(v))+'" title="Để trống thì tính theo Doanh số'+(o.ds!=null?' ('+fmt(o.ds)+')':'')+'" aria-label="SL vật tư">'}
+  return '<input type="text" inputmode="decimal" class="slvt'+(pend?' has':(v!=null?' on':''))+'" data-sl="'+esc(k)+'" value="'+(v==null?'':nfSL.format(v))+'" title="Để trống thì tính theo Doanh số'+(o.ds!=null?' ('+fmt(o.ds)+')':'')+'" aria-label="SL Màu/Cỡ">'}
 function slBind(){
   document.querySelectorAll('#qtBody input.slvt').forEach(function(t){
     t.onchange=function(){
       var k=t.dataset.sl,v=slDoc(t.value),cu=D.notes[k]||'';
-      if(v===null){v=cu;toast('SL vật tư phải là số lớn hơn 0, ví dụ 300.',true)}
+      if(v===null){v=cu;toast('SL Màu/Cỡ phải là số lớn hơn 0, ví dụ 300.',true)}
       if(v===cu||(v===''&&slSo(cu)==null))delete S.noteEdit[k];else S.noteEdit[k]=v;
       S.noteMsg='';nutLuu();veLai()}})}
 /* vẽ lại bảng sau khi sửa ô số, giữ con trỏ ở ô đang đứng */
@@ -1297,7 +1297,7 @@ function bindNotes(root){
     if(o){o.hidden=!hasExtra(sel);if(o.hidden)o.value=''}
     commit(k,withExtra(sel,o?o.value:''),[t,o]);if(hasExtra(sel)&&o)o.focus()});
   $('noteSave').onclick=function(){
-    var items=Object.keys(S.noteEdit).map(function(k){var p=k.split('||');return {t:p[0],loai:p[0]==='w5'?'Ghi chú vật tư':(p[0]==='w4'?'SL vật tư':WN[p[0]]),ma:p[1],vt:p[2]||'',note:S.noteEdit[k]}});
+    var items=Object.keys(S.noteEdit).map(function(k){var p=k.split('||');return {t:p[0],loai:p[0]==='w5'?'Ghi chú vật tư':(p[0]==='w4'?'SL Màu/Cỡ':WN[p[0]]),ma:p[1],vt:p[2]||'',note:S.noteEdit[k]}});
     items.slice().forEach(function(it){if(it.t==='w1'&&!it.note&&D.notes['w0||'+it.ma+'||'])items.push({t:'w0',loai:'Dở dang hoàn thiện',ma:it.ma,vt:'',note:''})});
     items.slice().forEach(function(it){if(it.t==='w5'&&D.w7old['w5||'+it.ma+'||'+it.vt])items.push({t:'w7',loai:'Ghi chú vật tư',ma:it.ma,vt:it.vt,note:''})});
     if(!items.length)return;
@@ -1673,6 +1673,7 @@ function initCopy(){
   document.addEventListener('keydown',function(e){
     if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||(e.code!=='KeyC'&&String(e.key).toLowerCase()!=='c'))return;
     if(!cell||String(window.getSelection()))return;
+    if(document.querySelector('#view td.osel'))return;   /* đang chọn khối ô: chép cả khối */
     var f=document.activeElement;if(f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))return;
     e.preventDefault();copyCell()});
   document.addEventListener('scroll',hide,true);
@@ -1841,7 +1842,12 @@ function apply(t){
       if(type==='num')c=(x?parse(x).n:0)-(y?parse(y).n:0);
       else{if(!x||!y)return x?-1:(y?1:0);c=type==='date'?parse(x).n-parse(y).n:coll.compare(x,y)}
       return c*st.dir})})}
-  groups.forEach(function(g){if(g.head)body.appendChild(g.head);g.items.forEach(function(it){it.forEach(function(r){body.appendChild(r)})})})}
+  var moi=[];groups.forEach(function(g){if(g.head)moi.push(g.head);g.items.forEach(function(it){it.forEach(function(r){moi.push(r)})})});
+  /* thứ tự không đổi thì không đụng vào bảng: chuyển dòng sẽ làm ô đang gõ mất con trỏ */
+  if(moi.every(function(r,i){return body.rows[i]===r}))return;
+  var dang=document.activeElement;
+  moi.forEach(function(r){body.appendChild(r)});
+  if(dang&&dang!==document.activeElement&&body.contains(dang))dang.focus()}
 /* ẩn/hiện cột: nhớ lựa chọn trên trình duyệt này, áp dụng cho mọi tab */
 var COLS=['Khách hàng','Ngày xuất hàng','Ngày quyết toán','Số mã NPL','Min – Max ĐM'],hidden={};
 try{hidden=JSON.parse(localStorage.getItem('qt_cols')||'{}')||{}}catch(e){}
@@ -1880,6 +1886,64 @@ function canCot(t){
       if(span===1&&k)c.classList.add(k);
       i+=span})})}
 function run(){obs.disconnect();tables().forEach(function(t){apply(t);colBar(t);hideCols(t);canCot(t)});obs.observe(view,{childList:true,subtree:true})}
+/* ---- Enter: xuống ô nhập ngay dưới, cùng cột ---- */
+view.addEventListener('keydown',function(e){
+  var t=e.target;
+  if(e.key!=='Enter'||e.isComposing||t.tagName!=='INPUT'||t.type==='checkbox')return;
+  var td=t.closest('td');if(!td)return;
+  e.preventDefault();
+  var r=td.parentNode,i=td.cellIndex,buoc=e.shiftKey?'previousElementSibling':'nextElementSibling',x=null;
+  while((r=r[buoc])&&!x){var c=r.cells[i];
+    if(c&&r.offsetParent!==null)x=c.querySelector('input:not([type=checkbox]):not([hidden]):not([disabled])')}
+  if(!x){t.blur();return}
+  x.focus();x.select()});
+/* ---- kéo chuột chọn nhiều ô rồi Ctrl+C (dán vào Excel được) ---- */
+var chon={bang:null,dau:null,cuoi:null,keo:false,daKeo:false};
+function hangCua(t){return Array.prototype.filter.call(t.rows,function(r){
+  return r.parentNode.tagName!=='THEAD'&&!r.classList.contains('sub')&&!r.classList.contains('gh')&&r.offsetParent!==null})}
+function boChon(){Array.prototype.forEach.call(document.querySelectorAll('td.osel'),function(c){c.classList.remove('osel')})}
+function khoiChon(){
+  if(!chon.bang||!view.contains(chon.bang))return [];
+  var hs=hangCua(chon.bang),a=hs.indexOf(chon.dau.parentNode),b=hs.indexOf(chon.cuoi.parentNode);if(a<0||b<0)return [];
+  var c1=Math.min(chon.dau.cellIndex,chon.cuoi.cellIndex),c2=Math.max(chon.dau.cellIndex,chon.cuoi.cellIndex);
+  return hs.slice(Math.min(a,b),Math.max(a,b)+1).map(function(r){
+    return Array.prototype.filter.call(r.cells,function(c){return c.cellIndex>=c1&&c.cellIndex<=c2&&c.offsetParent!==null})})}
+function toChon(){boChon();khoiChon().forEach(function(r){r.forEach(function(c){c.classList.add('osel')})})}
+function oTai(e){var c=e.target.closest&&e.target.closest('td');if(!c||!view.contains(c))return null;
+  /* đang kéo trong bảng chính mà đi qua bảng chi tiết lồng bên trong: bỏ qua */
+  return chon.keo&&c.closest('table')!==chon.bang?null:c}
+document.addEventListener('mousedown',function(e){
+  if(e.button!==0)return;
+  chon.daKeo=false;
+  var c=oTai(e);
+  if(!c||e.target.closest('button,a,label,input[type=checkbox]')){boChon();chon.bang=null;return}
+  var t=c.closest('table'),o=e.target.closest('input,select');
+  if(e.shiftKey&&chon.bang===t&&!o){e.preventDefault();chon.cuoi=c;chon.daKeo=true;toChon();return}
+  boChon();chon.bang=t;chon.dau=chon.cuoi=c;chon.keo=true;
+  if(!o){t.classList.add('dang-chon');var d=document.activeElement;if(d&&d!==document.body&&view.contains(d))d.blur();
+    window.getSelection().removeAllRanges();toChon()}},true);
+document.addEventListener('mouseover',function(e){
+  if(!chon.keo)return;
+  if(!(e.buttons&1)){ketThuc();return}
+  var c=oTai(e);if(!c||c===chon.cuoi)return;
+  if(!chon.daKeo){chon.daKeo=true;chon.bang.classList.add('dang-chon');
+    var d=document.activeElement;if(d&&d!==document.body&&view.contains(d))d.blur();window.getSelection().removeAllRanges()}
+  chon.cuoi=c;toChon()});
+function ketThuc(){chon.keo=false;if(chon.bang)chon.bang.classList.remove('dang-chon')}
+document.addEventListener('mouseup',ketThuc);
+/* vừa kéo chọn xong thì không tính là bấm vào dòng */
+document.addEventListener('click',function(e){if(chon.daKeo&&view.contains(e.target)){e.stopPropagation();e.preventDefault()}chon.daKeo=false},true);
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){boChon();chon.bang=null}});
+function chuO(c){
+  var i=c.querySelector('input:not([type=checkbox]),select,textarea');
+  if(i)return i.tagName==='SELECT'?(i.value?i.options[i.selectedIndex].text:''):i.value;
+  var t=c.innerText.replace(/\s+/g,' ').trim();return t==='–'?'':t}
+document.addEventListener('copy',function(e){
+  var d=document.activeElement;
+  if(d&&/^(INPUT|TEXTAREA)$/.test(d.tagName)&&d.selectionStart!==d.selectionEnd)return;   /* đang bôi đen chữ trong ô nhập */
+  var k=khoiChon().filter(function(r){return r.length&&r[0].classList.contains('osel')});if(!k.length)return;
+  e.clipboardData.setData('text/plain',k.map(function(r){return r.map(chuO).join('\t')}).join('\n'));
+  e.preventDefault()});
 view.addEventListener('dblclick',function(e){
   var th=e.target.closest('th');if(!th)return;
   var t=th.closest('table');if(tables().indexOf(t)<0||!th.textContent.trim())return;
@@ -2087,7 +2151,14 @@ html body .camdam{color:var(--tim);font-weight:700}
 /* kiểm tra quyết toán */
 #ktBar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:6px 10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;font-size:13px}
 #ktBar[hidden]{display:none}
-#ktBar .ktnut{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+#ktBar .ktnut{display:flex;flex-wrap:wrap;gap:6px}
+.duoi{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.duoi>details.how{flex:1 1 260px;min-width:0;margin:0}
+#view.td .duoi>details.how[open]{max-height:30vh;overflow:auto}
+.toast{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+/* ô đang được chọn để chép */
+#view td.osel{box-shadow:inset 0 0 0 999px color-mix(in srgb,var(--accent) 22%,transparent)}
+#view table.dang-chon{user-select:none;-webkit-user-select:none;cursor:cell}
 #ktBar .btn{padding:4px 12px;font-size:13px}
 #ktBar input{width:min(340px,70vw);padding:4px 8px;border:1px solid var(--note-line);background:var(--note-bg);color:var(--ink);border-radius:8px}
 #ktAct{gap:8px}
