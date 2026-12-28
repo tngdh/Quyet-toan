@@ -1770,4 +1770,40 @@ run();
   var edge=document.createElement('div');edge.id='navedge';document.body.appendChild(edge);
 })();
 </script>
+<!-- thu gọn phần đầu và chân bảng trên máy tính, cho bảng rộng chỗ hơn. Muốn về cỡ cũ: xóa cả khối <style> này -->
+<style>
+@media (min-width:901px){
+  html body .main{gap:4px}
+  html body #view{gap:4px}
+  /* dòng Kỳ xuất hàng */
+  html body .top{gap:3px 12px}
+  html body .top .ctl{gap:5px;font-size:11px}
+  html body .top .ctl select,html body .top .ctl .btn,html body .top .datebox #today{padding-top:1px;padding-bottom:1px;font-size:12px;min-height:0;height:26px}
+  html body .top .datebox #today{width:110px}
+  html body .top .stamp{font-size:12px}
+  /* bộ lọc */
+  html body #view .filters,html body #view .picker{padding-top:2px;padding-bottom:2px;gap:4px 8px;align-items:center}
+  html body #view .picker .combo input,html body #view .picker #vtQ,html body #view .combo.fcb input,html body #view input#vtw,html body #view input#w6q{height:28px;padding-top:2px;padding-bottom:2px;font-size:12.5px;border-radius:8px}
+  html body #view .filters select,html body #view .filters input[type=number],html body #view .picker input[type=number]{height:28px;padding-top:1px;padding-bottom:1px;font-size:12px}
+  html body #view .filters .seg button,html body #view .picker .seg button{padding:3px 10px;font-size:12px;min-height:0}
+  html body #view .filters .btn,html body #view .picker .btn{padding-top:3px;padding-bottom:3px;font-size:12px;min-height:0}
+  /* ô số liệu: số và dòng phụ nằm chung một hàng */
+  html body #view .cards{gap:6px}
+  html body #view .card{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:baseline;column-gap:6px;padding:3px 10px 4px;border-radius:9px}
+  html body #view .card .l{flex:0 0 100%;font-size:10px}
+  html body #view .card .v{font-size:17px;margin:0;line-height:1.25}
+  html body #view .card .v.sm{font-size:14px}
+  html body #view .card .s{font-size:11px}
+  /* đầu khung bảng */
+  html body #view .sec{padding-top:4px;padding-bottom:4px;gap:3px}
+  html body #view .sec-h h2{font-size:14px}
+  html body #view .sec-h p{font-size:11.5px}
+  html body #view .sec-h .seg button{padding-top:2px;padding-bottom:2px;font-size:12px}
+  html body #view .colbar{font-size:11.5px}
+  /* chân bảng: Xem thêm và phần giải thích cách tính */
+  html body #view .sec>div:has(>#xemThem){padding:0!important;font-size:11.5px}
+  html body #view #xemThem{padding:1px 10px;font-size:11.5px;min-height:0;height:22px}
+  html body #view details.how{padding:2px 12px;font-size:11.5px;border-radius:9px}
+}
+</style>
 </body></html>
