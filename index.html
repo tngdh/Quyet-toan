@@ -513,7 +513,7 @@ h1{font-size:19px}
     <button class="nav" data-r="ks-w1" type="button"><svg viewBox="0 0 24 24"><path d="M12 3.5 21.5 20h-19z"/><path d="M12 10v4.5M12 17.5v.1"/></svg>Nhập kho TP ≠ DSSX<span class="cnt"></span></button>
     <button class="nav" data-r="ks-w6" type="button"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>Vật tư chưa điền ĐM<span class="cnt"></span></button>
     <div class="grp">Phân loại</div>
-    <button class="nav" data-r="qth" type="button"><svg viewBox="0 0 24 24"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9 14.5l2 2 4-4.5"/></svg>Mã hàng quyết toán</button>
+    <button class="nav" data-r="qth" type="button"><svg viewBox="0 0 24 24"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9 14.5l2 2 4-4.5"/></svg>Mã hàng quyết toán<span class="cnt qth"></span></button>
     <button class="nav" data-r="pl-xd" type="button"><svg viewBox="0 0 24 24"><path d="M3.5 12.5V4.5h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.2"/></svg>Mã hàng xuất dư<span class="cnt xd"></span></button>
     <button class="nav" data-r="pl-sai" type="button"><svg viewBox="0 0 24 24"><path d="M3.5 12.5V4.5h8l9 9-8 8z"/><path d="M8 8.5l2 2M10 8.5l-2 2"/></svg>Mã hàng sai DSSX<span class="cnt sai"></span></button>
     <button class="nav" data-r="pl-giam" type="button"><svg viewBox="0 0 24 24"><path d="M3.5 12.5V4.5h8l9 9-8 8z"/><path d="M8 9.5h4"/></svg>Mã hàng giảm SLĐH<span class="cnt giam"></span></button>
@@ -611,6 +611,12 @@ function voiKyChung(f){
   if(S.nhom==='kh')return f();
   var a=[S.py,S.pm,S.nhom];S.py=S.ky.kh[0];S.pm=S.ky.kh[1];S.nhom='kh';
   try{return f()}finally{S.py=a[0];S.pm=a[1];S.nhom=a[2]}}
+/* nhãn số trên menu Mã hàng quyết toán: số mã đã quyết toán trong kỳ của tab đó */
+function badgeQH(){
+  var e=document.querySelector('[data-r="qth"] .cnt');if(!e||!D)return;
+  var k=S.nhom==='qh'?[S.py,S.pm]:S.ky.qh;
+  var n=D.orders.filter(function(o){var x=o.xuat||'';return status(o)==='done'&&(k[0]==='all'||x.slice(0,4)===k[0])&&(k[1]==='all'||x.slice(5,7)===k[1])}).length;
+  e.textContent=n;e.className='cnt qth'+(n?' co':'')}
 function inP(o){
   if(S.nhom==='tq'){
     var cm=today.slice(0,7);
@@ -657,6 +663,9 @@ function canhTon(v,chu){return v<0?'<span class="am">'+chu+'</span>':chu}
 /* dở dang hoàn thiện (Doanh số > Nhập TP) mới cảnh báo */
 function canhDD(v,chu){return v>0?'<span class="am">'+chu+'</span>':chu}
 /* báo năng suất: lệch chiều nào cũng là số liệu không khớp */
+/* Báo năng suất so với Doanh số: cao hơn mà không quá Nhập TP là bình thường ('') ; cao quá Nhập TP là đỏ ; thấp hơn là cam */
+function mauNS(o){var d=o.nangsuat-o.ds;return d<0?'camdam':(d>0&&!(o.nhap!=null&&o.nangsuat<=o.nhap)?'am':'')}
+function toNS(o,t){var c=mauNS(o);return c?'<span class="'+c+'">'+t+'</span>':t}
 function lechNS(d){return d?'<span class="am">'+sfmt(d)+'</span>':sfmt(d)}
 function mau(v,chu){return '<span class="'+(v<0?'am':(v>0?'duong':''))+'">'+chu+'</span>'}
 function dif(d){return d==null?'–':mau(d,sfmt(d))}
@@ -1022,7 +1031,7 @@ function warnings(){
   return w}
 function updBadge(){
   if(!D)return;var w=warnings();
-  ['w1','w2','w3','w6'].forEach(function(k){var e=document.querySelector('[data-r="ks-'+k+'"] .cnt'),c=w[k].length;e.textContent=c;e.className='cnt'+(c?' hot':'')});
+  ['w1','w2','w3','w6'].forEach(function(k){var e=document.querySelector('[data-r="ks-'+k+'"] .cnt'),c=k==='w3'?w[k].filter(function(r){return mauNS(r.o)}).length:w[k].length;e.textContent=c;e.className='cnt'+(c?' hot':'')});
   ['xd','sai','giam','mau'].forEach(function(k){var e=document.querySelector('[data-r="pl-'+k+'"] .cnt');e.textContent=plRows(PLN[k][1],w).length});
   /* Quyết toán vật tư: số dòng vật tư đang lệch quá ngưỡng trong kỳ xuất hàng */
   var lech=0,ng=S.thr/100;D.orders.filter(inP).forEach(function(o){if(!(o.ds>0))return;(D.matsBy[o.ma]||[]).forEach(function(m){var r=calcMat(m,o);if(r.tag==='ok'&&Math.abs(r.pct)>ng)lech++})});
@@ -1055,8 +1064,8 @@ function wBodyRender(){
     var f=rows.filter(function(r){return S.w3==='all'||(S.w3==='gt'&&r.d>0)||(S.w3==='lt'&&r.d<0)});
     var gt=rows.filter(function(r){return r.d>0}).length,lt=rows.length-gt;
     var data3=grpSt(f.sort(function(x,y){return Math.abs(y.d)-Math.abs(x.d)}),'mã hàng');
-    h='<div class="sec-h"><div><h2>SL báo năng suất khác Doanh số</h2><p>So số báo năng suất với doanh số sản xuất của từng mã hàng.</p></div><div class="fg">'+segHtml('data-w3',S.w3,[['all','Tất cả ('+rows.length+')'],['gt','Năng suất > DS ('+gt+')'],['lt','Năng suất < DS ('+lt+')']])+'<span class="ctl"><span class="lb">Bỏ qua chênh ≤</span></span><input type="number" id="tol" min="0" step="1" value="'+S.tol+'" style="width:84px" aria-label="Bỏ qua chênh lệch nhỏ hơn hoặc bằng"><span class="ctl">sp</span></div></div>'+
-     table([C('Mã hàng',ma),C('Khách hàng',kh),C('Ngày xuất hàng',ket),C('Ngày quyết toán',nqt),tong(C('SL báo năng suất',function(r){return fmt(r.o.nangsuat)},1),function(r){return r.o.nangsuat}),tong(C('Doanh số',function(r){return fmt(r.o.ds)},1),function(r){return r.o.ds}),tong(C('Chênh lệch',function(r){return lechNS(r.d)},1),function(r){return r.d},lechNS)],data3,{empty:'Không có mã hàng nào vi phạm.'});
+    h='<div class="sec-h"><div><h2>SL báo năng suất khác Doanh số</h2><p>So số báo năng suất với doanh số của từng mã hàng. <b class="am">Đỏ</b>: báo cao hơn Doanh số và vượt Nhập TP. <b class="camdam">Cam</b>: báo thấp hơn Doanh số. Chữ thường: cao hơn Doanh số nhưng không quá Nhập TP (OK).</p></div><div class="fg">'+segHtml('data-w3',S.w3,[['all','Tất cả ('+rows.length+')'],['gt','Năng suất > DS ('+gt+')'],['lt','Năng suất < DS ('+lt+')']])+'<span class="ctl"><span class="lb">Bỏ qua chênh ±</span></span><input type="number" id="tol" min="0" step="1" value="'+S.tol+'" style="width:84px" aria-label="Bỏ qua chênh lệch nhỏ hơn hoặc bằng"><span class="ctl">sp</span></div></div>'+
+     table([C('Mã hàng',ma),C('Khách hàng',kh),C('Ngày xuất hàng',ket),C('Ngày quyết toán',nqt),tong(C('Doanh số',function(r){return fmt(r.o.ds)},1),function(r){return r.o.ds}),tong(C('SL báo năng suất',function(r){return toNS(r.o,fmt(r.o.nangsuat))},1),function(r){return r.o.nangsuat}),tong(C('Nhập TP',function(r){return fmt(r.o.nhap)},1),function(r){return r.o.nhap}),tong(C('Chênh lệch',function(r){return toNS(r.o,sfmt(r.d))},1),function(r){return r.d},sfmt)],data3,{empty:'Không có mã hàng nào vi phạm.'});
   }else if(t==='w6'){
     h=htmlW6(w);
   }
@@ -1425,7 +1434,7 @@ function render(){
   document.querySelectorAll('.nav').forEach(function(b){if(b.dataset.r===key)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   $('title').textContent=S.route==='ks'?'Kiểm soát · '+WN[S.wt]:(S.route==='pl'?'Phân loại · '+PLN[S.pt][0]:ROUTES[S.route]);
   if(S.route==='quyettoan')viewQT();else if(S.route==='ks')viewCB();else if(S.route==='pl')viewPL();else if(S.route==='import')viewIM();else if(S.route==='qth')viewQH();else viewTQ();
-  setFh();voiKyChung(updBadge);
+  setFh();voiKyChung(updBadge);badgeQH();
 }
 function route(){var h=location.hash.replace('#','');
   if(h==='import'&&!(D&&D.user&&D.user.quyen.imp))h='tongquan';
@@ -1916,4 +1925,17 @@ html body .top select,html body #view .filters select{text-align:center;text-ali
 html body #view table th.dmqt,html body #view table td:has(>input.dmtt){text-align:center}
 html body #view table td input.dmtt{text-align:center}
 </style>
+<style>
+/* bảng màu chung cho mọi tab: đỏ tươi, cam đậm, xanh đậm */
+:root,:root[data-theme="light"]{--bad:#e50914;--wait:#c24e00;--good:#0b6b34;--run:#0b6e51;--done:#1a3db8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bad:#ff5a5f;--wait:#ff8f2e;--good:#3fd184;--run:#3fd1a4;--done:#7fa0ff}}
+:root[data-theme="dark"]{--bad:#ff5a5f;--wait:#ff8f2e;--good:#3fd184;--run:#3fd1a4;--done:#7fa0ff}
+/* tên khách hàng dùng màu chữ thường */
+html body .khn{color:inherit}
+html body .camdam{color:var(--wait);font-weight:700}
+/* ô Bỏ qua chênh ± */
+html body #view input#tol{text-align:center;padding-left:4px;padding-right:4px;background:var(--wait-bg);border:1px solid color-mix(in srgb,var(--wait) 45%,transparent);-moz-appearance:textfield;appearance:textfield}
+html body #view input#tol::-webkit-inner-spin-button,html body #view input#tol::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+</style>
+<style>html body .cnt.qth.co{background:var(--done-bg);color:var(--done);font-weight:700}</style>
 </body></html>
