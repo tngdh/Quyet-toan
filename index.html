@@ -1309,6 +1309,35 @@ function bindNotes(root){
     },function(e){S.noteErr=true;S.noteMsg='Lưu không được: '+(e&&e.message?e.message:e);render()})}
 }
 
+/* ---- Ctrl+Z: trả lại bước nhập trước (chỉ với những gì CHƯA lưu) ---- */
+var buoc=[],moc=null,dangHoan=false;
+function chupNhap(){return JSON.stringify([S.noteEdit,S.ttEdit,S.dmEdit])}
+function laONhap(e){return !!(e&&e.matches&&e.matches('#view [data-nk],#view [data-sl],#view [data-tt],#view [data-k]'))}
+document.addEventListener('focusin',function(e){if(laONhap(e.target)){e.target._goc=e.target.value;if(moc===null)moc=chupNhap()}});
+function ghiBuoc(){
+  if(dangHoan)return;var c=chupNhap();if(moc===null)moc='[{},{},{}]';
+  if(c!==moc){buoc.push(moc);if(buoc.length>100)buoc.shift();moc=c}}
+document.addEventListener('change',function(e){if(laONhap(e.target))setTimeout(ghiBuoc,0)});
+/* bấm Lưu hoặc đăng xuất thì bắt đầu lại */
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#noteSave,#ttSave,#dmSave,#logout')){buoc=[];moc=null}},true);
+function hoanTac(){
+  if(chupNhap()!==moc&&moc!==null)ghiBuoc();
+  if(!buoc.length){toast('Không còn bước nhập nào chưa lưu để quay lại.');return}
+  var p=JSON.parse(buoc.pop());dangHoan=true;
+  S.noteEdit=p[0];S.ttEdit=p[1];S.dmEdit=p[2];moc=chupNhap();
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  var cuon=Array.prototype.map.call(document.querySelectorAll('#view .scroll'),function(x){return [x.scrollTop,x.scrollLeft]});
+  if(S.route==='quyettoan'){qtParts();ttButton()}else render();
+  Array.prototype.forEach.call(document.querySelectorAll('#view .scroll'),function(x,i){if(cuon[i]){x.scrollTop=cuon[i][0];x.scrollLeft=cuon[i][1]}});
+  setTimeout(function(){dangHoan=false},0)}
+document.addEventListener('keydown',function(e){
+  if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||(e.code!=='KeyZ'&&String(e.key).toLowerCase()!=='z'))return;
+  var a=document.activeElement;
+  if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)){
+    if(!laONhap(a))return;                 /* ô tìm kiếm, mật khẩu... giữ Ctrl+Z của trình duyệt */
+    if(a.value!==a._goc)return}            /* đang gõ dở: để trình duyệt hoàn tác chữ vừa gõ */
+  e.preventDefault();hoanTac()});
+
 /* ---- Vật tư chưa điền ĐM: nhập và lưu ---- */
 function dmCount(){return Object.keys(S.dmEdit).length}
 function dmKey(m){return m.ma+'||'+m.vt}
@@ -1934,6 +1963,18 @@ document.addEventListener('mouseup',ketThuc);
 /* vừa kéo chọn xong thì không tính là bấm vào dòng */
 document.addEventListener('click',function(e){if(chon.daKeo&&view.contains(e.target)){e.stopPropagation();e.preventDefault()}chon.daKeo=false},true);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){boChon();chon.bang=null}});
+/* phím Delete / Backspace: xóa nội dung mọi ô nhập trong khối đang chọn */
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Delete'&&e.key!=='Backspace')return;
+  var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
+  var o=[];khoiChon().forEach(function(r){r.forEach(function(c){
+    if(!c.classList.contains('osel'))return;
+    Array.prototype.forEach.call(c.querySelectorAll('select,input:not([type=checkbox])'),function(i){if(!i.disabled&&!i.hidden&&i.value!=='')o.push(i)})})});
+  if(!o.length)return;
+  e.preventDefault();
+  o.forEach(function(i){i.value='';
+    if(i.tagName!=='SELECT')i.dispatchEvent(new Event('input',{bubbles:true}));
+    i.dispatchEvent(new Event('change',{bubbles:true}))})});
 function chuO(c){
   var i=c.querySelector('input:not([type=checkbox]),select,textarea');
   if(i)return i.tagName==='SELECT'?(i.value?i.options[i.selectedIndex].text:''):i.value;
