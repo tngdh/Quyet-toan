@@ -1800,6 +1800,19 @@ run();
   html body #view .sec-h p{font-size:11.5px}
   html body #view .sec-h .seg button{padding-top:2px;padding-bottom:2px;font-size:12px}
   html body #view .colbar{font-size:11.5px}
+  /* nút lọc Tất cả / Xuất thiếu / Xuất vượt / Cần xem lại: mỏng lại */
+  html body #view #qtSeg .seg button{height:24px;padding-top:0;padding-bottom:0;line-height:22px;font-size:12px}
+  /* ô ngưỡng Lệch %: số giữa ô, nền vàng cam như ĐM thực tế */
+  html body #view input#thr{text-align:center;padding-left:4px;padding-right:4px;background:var(--note-bg);border:1px solid var(--note-line);-moz-appearance:textfield;appearance:textfield}
+  html body #view input#thr::-webkit-inner-spin-button,html body #view input#thr::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+  /* ô Doanh số rộng hơn, ghi chú nằm cùng dòng với số */
+  html body #view #qtSum .card:nth-child(2){flex-wrap:wrap}
+  html body #view #qtSum .card:nth-child(-n+2) .s{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10.5px}
+}
+@media (min-width:1100px){
+  html body #view #qtSum{grid-template-columns:minmax(0,1.45fr) minmax(0,1.55fr) repeat(4,minmax(0,1fr))}
+}
+@media (min-width:901px){
   /* chân bảng: Xem thêm và phần giải thích cách tính */
   html body #view .sec>div:has(>#xemThem){padding:0!important;font-size:11.5px}
   html body #view #xemThem{padding:1px 10px;font-size:11.5px;min-height:0;height:22px}
