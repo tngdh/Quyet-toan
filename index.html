@@ -561,7 +561,9 @@ var fmtd=function(v,d){if(v==null)return '–';var t=new Intl.NumberFormat('vi-V
 var sfmt=function(v){var t=fmt(v);return v>0&&t!=='–'?'+'+t:t};
 var spct=function(p){var t=fmtd(p,1);return t==='–'?t:(p>0?'+':'')+t+'%'};
 var fd=function(s){if(!s)return '–';if(!/^\d{4}-\d{2}-\d{2}/.test(s))return String(s);var p=s.slice(0,10).split('-');return p[2]+'/'+p[1]+'/'+p[0]};
-var mh=function(ma){ma=String(ma);return '<b class="mh'+(ma.length>26?' long':'')+'" title="'+esc(ma)+'">'+esc(ma)+'</b>'};
+/* báo đỏ: mã đã tới lúc quyết toán (chờ hoặc đã quyết toán) mà vẫn còn lượng chưa SX */
+var thieuSX=function(o){return !!o&&o.chuaSX>0&&status(o)!=='run'};
+var mh=function(ma){ma=String(ma);var o=D&&D.idx&&D.idx[ma],do_=thieuSX(o);return '<b class="mh'+(ma.length>26?' long':'')+(do_?' thieusx':'')+'" title="'+esc(ma)+(do_?' · còn chưa SX '+fmt(o.chuaSX):'')+'">'+esc(ma)+'</b>'};
 function parseVN(t){t=String(t).trim();var m=t.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/)||t.match(/^(\d{2})(\d{2})(\d{4})$/);if(!m)return null;var d=+m[1],mo=+m[2],y=+m[3],x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCFullYear()!==y||x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+('0'+mo).slice(-2)+'-'+('0'+d).slice(-2)}
 var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
 var iso=function(d){var m=d.getMonth()+1,dd=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd};
@@ -762,7 +764,7 @@ function tqParts(){
     var dK=(one.ds||0)-(one.kehoach||0),dN=(one.nhap||0)-(one.ds||0);
     $('tqCards').innerHTML=card('SL Kế hoạch',fz(one.kehoach),esc(one.kh)+' · '+stT(one))+
       card('Doanh số',fz(one.ds),'')+
-      card('Chưa SX',fz(one.chuaSX),'')+
+      card('Chưa SX',thieuSX(one)?'<span class="thieusx">'+fz(one.chuaSX)+'</span>':fz(one.chuaSX),'')+
       card('Nhập TP',fz(one.nhap),'')+
       card('Xuất TP',fz(one.xuattp),'')+
       card('Doanh số - SL Kế hoạch',mau(dK,sfmt(dK)),'')+
@@ -799,7 +801,7 @@ function tableTQ(rows){
   var nums=[
     {h:'SL Kế hoạch',num:1,f:function(o){return fz(o.kehoach)}},
     {h:'Doanh số',num:1,f:function(o){return fz(o.ds)}},
-    {h:'Chưa SX',num:1,f:function(o){return fz(o.chuaSX)}},
+    {h:'Chưa SX',num:1,f:function(o){return thieuSX(o)?'<b class="thieusx">'+fz(o.chuaSX)+'</b>':fz(o.chuaSX)}},
     {h:'Nhập TP',num:1,f:function(o){return fz(o.nhap)}},
     {h:'Chưa nhập',num:1,f:function(o){return fz(o.chuaNhap)}},
     {h:'Xuất TP',num:1,f:function(o){return fz(o.xuattp)}},
@@ -900,7 +902,7 @@ function qtParts(){
       card('Nhập TP',fmt(nh),'')+card('Xuất TP',fmt(xt),'')+card('Tồn kho',canhTon(nh-xt,fmt(nh-xt)),'')+card('Dở dang hoàn thiện',canhDD(dang,fmt(dang)),'');
   }else{
   var dd=o.nhap!=null&&o.ds!=null?o.ds-o.nhap:null;
-  $('qtSum').innerHTML=card('SL Kế hoạch',fmt(o.kehoach),esc(o.kh)+' · '+stT(o)+' · xuất '+fd(o.xuat))+card('Doanh số',fmt(o.ds),o.ds==null?'chưa có doanh số':o.kehoach&&o.ds?'đạt '+fmtd(o.ds/o.kehoach*100,1)+'% kế hoạch':'')+card('Chưa SX',fz(o.chuaSX),'')+
+  $('qtSum').innerHTML=card('SL Kế hoạch',fmt(o.kehoach),esc(o.kh)+' · '+stT(o)+' · xuất '+fd(o.xuat))+card('Doanh số',fmt(o.ds),o.ds==null?'chưa có doanh số':o.kehoach&&o.ds?'đạt '+fmtd(o.ds/o.kehoach*100,1)+'% kế hoạch':'')+card('Chưa SX',thieuSX(o)?'<span class="thieusx">'+fz(o.chuaSX)+'</span>':fz(o.chuaSX),'')+
     card('Nhập TP',fmt(o.nhap),'')+card('Xuất TP',fmt(o.xuattp),'')+
     card('Tồn kho',canhTon((o.nhap||0)-(o.xuattp||0),fmt((o.nhap||0)-(o.xuattp||0))),'')+card('Dở dang hoàn thiện',dd==null?'–':canhDD(dd,fmt(dd)),'');
   }
@@ -1835,5 +1837,8 @@ run();
   html body #view #xemThem{padding:1px 10px;font-size:11.5px;min-height:0;height:22px}
   html body #view details.how{padding:2px 12px;font-size:11.5px;border-radius:9px}
 }
+</style>
+<style>
+html body #view .thieusx{color:var(--bad)!important}
 </style>
 </body></html>
