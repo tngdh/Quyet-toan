@@ -894,11 +894,11 @@ function qtParts(){
   if(all){
     var t=function(f){return sum(ds,f)},kh=t(function(x){return x.kehoach}),sl=t(function(x){return x.ds}),nh=t(function(x){return x.nhap}),xt=t(function(x){return x.xuattp});
     var dang=t(function(x){return x.ds!=null&&x.nhap!=null?x.ds-x.nhap:0});
-    $('qtSum').innerHTML=card('SL Kế hoạch',fmt(kh),ds.length+' mã hàng theo kỳ xuất hàng')+card('Doanh số',fmt(sl),kh&&sl?'đạt '+fmtd(sl/kh*100,1)+'% kế hoạch':'')+
+    $('qtSum').innerHTML=card('SL Kế hoạch',fmt(kh),ds.length+' mã hàng')+card('Doanh số',fmt(sl),kh&&sl?'đạt '+fmtd(sl/kh*100,1)+'% kế hoạch':'')+card('Chưa SX',fmt(t(function(x){return x.chuaSX})),'')+
       card('Nhập TP',fmt(nh),'')+card('Xuất TP',fmt(xt),'')+card('Tồn kho',canhTon(nh-xt,fmt(nh-xt)),'')+card('Dở dang hoàn thiện',canhDD(dang,fmt(dang)),'');
   }else{
   var dd=o.nhap!=null&&o.ds!=null?o.ds-o.nhap:null;
-  $('qtSum').innerHTML=card('SL Kế hoạch',fmt(o.kehoach),esc(o.kh)+' · '+stT(o)+' · xuất '+fd(o.xuat))+card('Doanh số',fmt(o.ds),o.ds==null?'chưa có doanh số':o.kehoach&&o.ds?'đạt '+fmtd(o.ds/o.kehoach*100,1)+'% kế hoạch':'')+
+  $('qtSum').innerHTML=card('SL Kế hoạch',fmt(o.kehoach),esc(o.kh)+' · '+stT(o)+' · xuất '+fd(o.xuat))+card('Doanh số',fmt(o.ds),o.ds==null?'chưa có doanh số':o.kehoach&&o.ds?'đạt '+fmtd(o.ds/o.kehoach*100,1)+'% kế hoạch':'')+card('Chưa SX',fz(o.chuaSX),'')+
     card('Nhập TP',fmt(o.nhap),'')+card('Xuất TP',fmt(o.xuattp),'')+
     card('Tồn kho',canhTon((o.nhap||0)-(o.xuattp||0),fmt((o.nhap||0)-(o.xuattp||0))),'')+card('Dở dang hoàn thiện',dd==null?'–':canhDD(dd,fmt(dd)),'');
   }
@@ -1810,7 +1810,11 @@ run();
   html body #view #qtSum .card:nth-child(-n+2) .s{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10.5px}
 }
 @media (min-width:1100px){
-  html body #view #qtSum{grid-template-columns:minmax(0,1.45fr) minmax(0,1.55fr) repeat(4,minmax(0,1fr))}
+  html body #view #qtSum{grid-template-columns:minmax(0,1.25fr) minmax(0,1.5fr) repeat(5,minmax(0,1fr))}
+}
+/* màn hình hẹp hơn: ghi chú xuống dòng dưới cho khỏi bị cắt */
+@media (min-width:901px) and (max-width:1450px){
+  html body #view #qtSum .card:nth-child(-n+2) .s{flex:0 0 100%;white-space:normal}
 }
 @media (min-width:901px){
   /* dòng trong bảng khít hơn: muốn thưa/khít hơn thì sửa số 24px và 21px */
