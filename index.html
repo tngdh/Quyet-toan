@@ -762,6 +762,7 @@ function tqParts(){
     var dK=(one.ds||0)-(one.kehoach||0),dN=(one.nhap||0)-(one.ds||0);
     $('tqCards').innerHTML=card('SL Kế hoạch',fz(one.kehoach),esc(one.kh)+' · '+stT(one))+
       card('Doanh số',fz(one.ds),'')+
+      card('Chưa SX',fz(one.chuaSX),'')+
       card('Nhập TP',fz(one.nhap),'')+
       card('Xuất TP',fz(one.xuattp),'')+
       card('Doanh số - SL Kế hoạch',mau(dK,sfmt(dK)),'')+
@@ -770,6 +771,7 @@ function tqParts(){
     $('tqCards').innerHTML=card('Tổng mã hàng',fz(rows.length),'<span class="t-done">'+fz(c.done)+' đã quyết toán</span>')+
     card('SL Kế hoạch',fz(kh),'')+
     card('Doanh số',fz(ds),'')+
+    card('Chưa SX',fz(sum(rows,function(o){return o.chuaSX})),'')+
     card('Nhập TP',fz(nh),'')+
     card('Xuất TP',fz(xt),'')+
     card('Tồn kho TP',canhTon(nh-xt,fz(nh-xt)),'')+
@@ -839,7 +841,7 @@ function viewQT(){
    '<details class="panel how"><summary>Cách quyết toán đang áp dụng (bản phác thảo)</summary><ul>'+
    '<li><b>Thực xuất</b> = Xuất sản xuất + Xuất A12-H11 − Nhập lại sau sản xuất, gộp theo <b>mã hàng + tên vật tư</b>. Định mức lấy từ sheet DataDM, nhiều định mức thì lấy <b>bình quân cộng</b>, kèm khoảng min–max.</li>'+
    '<li><b>Nhu cầu</b> = định mức bình quân × Doanh số. <b>Chênh lệch</b> = Thực xuất − Nhu cầu. Số dương là xuất vượt định mức.</li>'+
-   '<li>Mọi vật tư có định mức đều tính Nhu cầu và Chênh lệch. Lệch quá 1% là <i>Xuất thiếu</i> hoặc <i>Xuất vượt</i> (khi xem <i>Tất cả mã hàng</i> thì theo ngưỡng % tự đặt). Dòng đang lệch quá ±1% và đã lưu ghi chú sẽ hiện ở thẻ <i>Vật tư cần xử lý</i>. Có nhập <b>ĐM thực tế</b> thì Nhu cầu tính theo số đó; để trống thì dùng ĐM bình quân. Vật tư chưa có định mức gắn nhãn <i>Chưa điền ĐM</i>.</li></ul></details>';
+   '<li>Mọi vật tư có định mức đều tính Nhu cầu và Chênh lệch. Lệch quá 1% là <i>Xuất thiếu</i> hoặc <i>Xuất vượt</i> (khi xem <i>Tất cả mã hàng</i> thì theo ngưỡng % tự đặt). Dòng đang lệch quá ±1% và đã lưu ghi chú sẽ hiện ở thẻ <i>Vật tư cần xử lý</i>. Có nhập <b>ĐM QT</b> thì Nhu cầu tính theo số đó; để trống thì dùng ĐM bình quân. Vật tư chưa có định mức gắn nhãn <i>Chưa điền ĐM</i>.</li></ul></details>';
   setupCombo();
   bindNotes($('qtBody'));
   $('ttSave').onclick=ttSave;
@@ -922,7 +924,7 @@ function qtParts(){
   }else S.qkey='';
   if(!f.length)h+='<div class="empty">Không có vật tư khớp bộ lọc.</div>';
   else{
-    h+='<div class="scroll"><table'+(all?' class="tatca"':'')+'><thead><tr>'+(all?'<th class="sticky">Mã hàng</th><th>Tên vật tư</th>':'<th class="sticky">Tên vật tư</th>')+'<th>ĐVT</th><th class="num">Số mã NPL</th>'+(all?'<th class="num">Doanh số</th>':'')+'<th class="num">ĐM bình quân</th><th class="num">ĐM thực tế</th><th class="num">Min – Max ĐM</th><th class="num">Nhu cầu</th><th class="num">Thực xuất</th><th class="num">Chênh lệch</th><th class="num">%</th><th>Kết quả</th><th>Ghi chú</th></tr></thead><tbody>';
+    h+='<div class="scroll"><table'+(all?' class="tatca"':'')+'><thead><tr>'+(all?'<th class="sticky">Mã hàng</th><th>Tên vật tư</th>':'<th class="sticky">Tên vật tư</th>')+'<th>ĐVT</th><th class="num">Số mã NPL</th>'+(all?'<th class="num">Doanh số</th>':'')+'<th class="num">ĐM bình quân</th><th class="num">ĐM QT</th><th class="num">Min – Max ĐM</th><th class="num">Nhu cầu</th><th class="num">Thực xuất</th><th class="num">Chênh lệch</th><th class="num">%</th><th>Kết quả</th><th>Ghi chú</th></tr></thead><tbody>';
     f.forEach(function(r){
       var m=r.m,key=m.ma+'||'+m.vt,res,dc='',pc='';
       if(r.tag==='ok'){dc=mauVT(r.pct,sfmt(r.diff),tv);pc=mauVT(r.pct,spct(r.pct*100),tv);
@@ -940,7 +942,7 @@ function qtParts(){
   document.querySelectorAll('tr[data-lot]').forEach(function(r){r.onclick=function(e){if(e.target.closest('input'))return;var k=r.dataset.lot;S.open[k]=!S.open[k];qtParts()}});
   ttBind();lockInputs();alignSave();
 }
-/* ---- ĐM thực tế (theo mã hàng + tên vật tư), ưu tiên hơn ĐM gốc ---- */
+/* ---- ĐM QT (theo mã hàng + tên vật tư), ưu tiên hơn ĐM gốc ---- */
 /* định mức nhập được cả dấu "," và "."; hiển thị theo dấu "," như trên bảng */
 function dmDoc(t){t=String(t).trim();if(t==='')return '';return /^(\d+([.,]\d*)?|[.,]\d+)$/.test(t)?String(+t.replace(',','.')):null}
 function dmHien(v){return String(v).replace('.',',')}
@@ -956,7 +958,7 @@ function ttApply(m){
 function ttInput(m,o){
   var k=ttKey(m),pend=S.ttEdit[k]!=null,v=pend?S.ttEdit[k]:ttSaved(m),g=dmGoc(m),tip='Để trống thì dùng ĐM bình quân';
   if(v!==''&&g!=null&&o.ds>0)tip='ĐM gốc '+fmtd(g,3)+' · chênh lệch theo ĐM gốc: '+sfmt(m.xuat-g*o.ds);
-  return '<input type="text" inputmode="decimal" class="dmin dmtt'+(pend?' has':(v!==''?' on':''))+'" step="any" min="0" data-tt="'+esc(k)+'" value="'+esc(dmHien(v))+'" title="'+esc(tip)+'" aria-label="Định mức thực tế">'}
+  return '<input type="text" inputmode="decimal" class="dmin dmtt'+(pend?' has':(v!==''?' on':''))+'" step="any" min="0" data-tt="'+esc(k)+'" value="'+esc(dmHien(v))+'" title="'+esc(tip)+'" aria-label="Định mức QT">'}
 function ttButton(){var b=$('ttSave');if(!b)return;var n=Object.keys(S.ttEdit).length;b.hidden=!n;b.textContent='Lưu '+n+' ĐM';alignSave()}
 function ttBind(){
   ttButton();
@@ -965,7 +967,7 @@ function ttBind(){
       var k=t.dataset.tt,v=dmDoc(t.value),m=(D.matsBy[k.split('||')[0]]||[]).filter(function(x){return ttKey(x)===k})[0];if(!m)return;
       if(v===null||(v!==''&&!(+v>0))){v=ttSaved(m);toast('Định mức phải là số lớn hơn 0, ví dụ 0,65.',true)}
       var g=dmGoc(m),trung=v!==''&&g!=null&&Math.round(+v*1000)===Math.round(g*1000);   /* so ở 3 số lẻ như đang hiển thị */
-      if(trung){v=ttSaved(m);toast('ĐM thực tế trùng ĐM bình quân nên không lưu.'+(v!==''?' Muốn bỏ ĐM thực tế đã lưu thì xóa trống ô.':''))}
+      if(trung){v=ttSaved(m);toast('ĐM QT trùng ĐM bình quân nên không lưu.'+(v!==''?' Muốn bỏ ĐM QT đã lưu thì xóa trống ô.':''))}
       if(String(v)===String(ttSaved(m))||(v!==''&&+v===+ttSaved(m)))delete S.ttEdit[k];else S.ttEdit[k]=v;
       setTimeout(function(){
         var a=document.activeElement,d=a&&a.dataset||{},attr=d.tt!=null?'data-tt':(d.nk!=null?'data-nk':null),val=d.tt!=null?d.tt:d.nk;
@@ -1802,7 +1804,7 @@ run();
   html body #view .colbar{font-size:11.5px}
   /* nút lọc Tất cả / Xuất thiếu / Xuất vượt / Cần xem lại: mỏng lại */
   html body #view #qtSeg .seg button{height:24px;padding-top:0;padding-bottom:0;line-height:22px;font-size:12px}
-  /* ô ngưỡng Lệch %: số giữa ô, nền vàng cam như ĐM thực tế */
+  /* ô ngưỡng Lệch %: số giữa ô, nền vàng cam như ĐM QT */
   html body #view input#thr{text-align:center;padding-left:4px;padding-right:4px;background:var(--note-bg);border:1px solid var(--note-line);-moz-appearance:textfield;appearance:textfield}
   html body #view input#thr::-webkit-inner-spin-button,html body #view input#thr::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
   /* ô Doanh số rộng hơn, ghi chú nằm cùng dòng với số */
@@ -1813,6 +1815,9 @@ run();
   html body #view #qtSum{grid-template-columns:minmax(0,1.25fr) minmax(0,1.5fr) repeat(5,minmax(0,1fr))}
 }
 /* màn hình hẹp hơn: ghi chú xuống dòng dưới cho khỏi bị cắt */
+@media (min-width:1100px){
+  html body #view #tqCards{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+}
 @media (min-width:901px) and (max-width:1450px){
   html body #view #qtSum .card:nth-child(-n+2) .s{flex:0 0 100%;white-space:normal}
 }
@@ -1822,6 +1827,9 @@ run();
   html body #view table tbody tr:not(.gh):not(.sub) td input:not([type=checkbox]){height:21px;min-height:0;padding-top:0;padding-bottom:0}
   html body #view table tbody td .pill{padding-top:0;padding-bottom:0;line-height:1.55}
   html body #view table tbody td .btn{padding-top:0;padding-bottom:0;min-height:0;height:21px}
+  /* ô định mức (ĐM QT và ô điền ĐM) gọn hơn */
+  html body #view table tbody tr:not(.gh):not(.sub) td input.dmin{width:66px;height:19px;font-size:11.5px;padding-left:4px;padding-right:4px;border-radius:6px}
+  html body #view #qtBody table.tatca tbody tr:not(.gh):not(.sub) td input.dmtt{width:58px}
   /* chân bảng: Xem thêm và phần giải thích cách tính */
   html body #view .sec>div:has(>#xemThem){padding:0!important;font-size:11.5px}
   html body #view #xemThem{padding:1px 10px;font-size:11.5px;min-height:0;height:22px}
