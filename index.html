@@ -1311,7 +1311,7 @@ function imDo(t){
         callGS('importEnd',[t],function(e){
           st.busy=false;st.rows=null;st.info=null;st.fileName='';
           st.msg='Đã import '+nf.format(out.length)+' dòng vào sheet '+cfg.name+(upd?' (cập nhật '+nf.format(upd)+' dòng, thêm mới '+nf.format(added)+')':'')+'. Sheet hiện có '+nf.format(e.total)+' dòng.'+(e.gop!=null?' DataDM gộp còn '+nf.format(e.gop)+' dòng.':'');st.cls='ok';
-          load()},fail);return}
+          imLanAt=0;load()},fail);return}
       callGS('importChunk',[t,st.mode,out.slice(i,i+CH)],function(r){added+=r.added||0;upd+=r.updated||0;st.p=Math.min((i+CH)/out.length,1);st.msg='Đang ghi '+nf.format(Math.min(i+CH,out.length))+' / '+nf.format(out.length)+' dòng…';imRender();next(i+CH)},fail)}
     next(0)},fail)}
 function imRaw(t){
@@ -1328,7 +1328,7 @@ function imRaw(t){
         callGS('rawEnd',[t],function(e){
           st.busy=false;st.rows=null;st.info=null;st.fileName='';
           st.msg='Đã import '+nf.format(e.added)+' dòng. Sheet '+cfg.name+' hiện có '+nf.format(e.total)+' dòng, Dataxuat gộp còn '+nf.format(e.gop)+' dòng.';st.cls='ok';
-          load()},fail);return}
+          imLanAt=0;load()},fail);return}
       callGS('rawChunk',[t,out.slice(i,i+CH)],function(){st.p=Math.min((i+CH)/out.length,1);st.msg='Đang tải lên '+nf.format(Math.min(i+CH,out.length))+' / '+nf.format(out.length)+' dòng…';imRender();next(i+CH)},fail)}
     next(0)},fail)}
 function imRawInfo(t){
@@ -1345,8 +1345,20 @@ function imRawInfo(t){
     if(D&&i.nk-i.known>0)h+='<div class="wn">'+nf.format(i.nk-i.known)+' mã không khớp với Datatong nên chưa hiện trên app (hoặc khác chữ hoa thường).</div>'}
   h+='</div><button type="button" class="btn primary" data-imgo="'+t+'"'+((st.busy||i.missing.length||!st.rows||!st.rows.length)?' disabled':'')+'>Import phiếu '+(t==='xuat'?'xuất':'nhập lại')+'</button>';
   return h}
+/* thời gian import gần nhất của từng file (máy chủ đọc từ sheet NhatKy) */
+var imLan=null,imLanLoi='',imLanAt=0;
+function imLayLan(){
+  if(Date.now()-imLanAt<30000)return;imLanAt=Date.now();
+  callGS('lanImport',[],function(r){imLan=r||{};imLanLoi='';imRender()},function(e){imLanLoi=String(e&&e.message?e.message:e);imRender()})}
+function imLanHtml(t){
+  var x=imLan&&imLan[t],s;
+  if(imLanLoi)s=/không hợp lệ/.test(imLanLoi)?'Chưa xem được: cần cập nhật Api.gs trong Apps Script.':'Chưa lấy được thời gian import.';
+  else if(!imLan)s='Đang lấy thời gian import…';
+  else if(!x)s='Chưa ghi nhận lần import nào.';
+  else s='Import gần nhất: <b>'+esc(x.luc)+'</b> · '+esc(x.ai)+(x.thang?' · '+esc(x.thang):'')+(x.dong?' · '+(t==='tong'||t==='dm'?'sheet có ':'')+esc(x.dong):'');
+  return '<div class="imlan">'+s+'</div>'}
 function imPanel(t){
-  var st=IM[t],cfg=IMT[t],i=st.info,h='<div class="panel"><h2>'+cfg.title+'</h2><p>'+cfg.desc+'</p>';
+  var st=IM[t],cfg=IMT[t],i=st.info,h='<div class="panel"><h2>'+cfg.title+'</h2><p>'+cfg.desc+'</p>'+imLanHtml(t);
   h+='<label class="drop"><input type="file" data-imf="'+t+'" accept=".xlsx,.xls,.csv"'+(st.busy?' disabled':'')+'><span>'+(st.fileName?esc(st.fileName):'Chọn file Excel hoặc CSV')+'</span><small>'+(st.fileName?'Bấm để chọn file khác':'Bấm để chọn file từ máy')+'</small></label>';
   if(i&&cfg.raw)h+=imRawInfo(t);
   else if(i){
@@ -1366,6 +1378,7 @@ function imPanel(t){
   if(st.msg)h+='<div class="msg'+(st.cls==='er'?' err':'')+'">'+esc(st.msg)+'</div>';
   return h+'</div>'}
 function viewIM(){
+  imLayLan();
   $('view').innerHTML='<div class="imp">'+imPanel('tong')+imPanel('dm')+imPanel('xuat')+imPanel('nhap')+'</div>'+
    '<details class="panel how" open><summary>Quy trình import hàng tháng</summary><ul>'+
    '<li>Thứ tự: <b>Datatong</b> → <b>định mức</b> → <b>phiếu xuất</b> → <b>phiếu nhập lại</b>. Mỗi file chọn riêng, kiểm tra phần tóm tắt rồi mới bấm Import.</li>'+
@@ -1934,8 +1947,9 @@ html body #view table td input.dmtt{text-align:center}
 html body .khn{color:inherit}
 html body .camdam{color:var(--wait);font-weight:700}
 /* ô Bỏ qua chênh ± */
-html body #view input#tol{text-align:center;padding-left:4px;padding-right:4px;background:var(--wait-bg);border:1px solid color-mix(in srgb,var(--wait) 45%,transparent);-moz-appearance:textfield;appearance:textfield}
+html body #view input#tol{text-align:center;padding-left:4px;padding-right:4px;background:var(--note-bg);border:1px solid var(--note-line);-moz-appearance:textfield;appearance:textfield}
 html body #view input#tol::-webkit-inner-spin-button,html body #view input#tol::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 </style>
 <style>html body .cnt.qth.co{background:var(--done-bg);color:var(--done);font-weight:700}</style>
+<style>.imlan{font-size:12px;color:var(--muted);padding:5px 10px;margin:0 0 6px;border-radius:8px;background:var(--line-soft)}.imlan b{color:var(--ink)}</style>
 </body></html>
