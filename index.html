@@ -951,7 +951,7 @@ function qtParts(){
   }else S.qkey='';
   if(!f.length)h+='<div class="empty">Không có vật tư khớp bộ lọc.</div>';
   else{
-    h+='<div class="scroll"><table'+(all?' class="tatca"':'')+'><thead><tr>'+(all?'<th class="sticky">Mã hàng</th><th>Tên vật tư</th>':'<th class="sticky">Tên vật tư</th>')+'<th>ĐVT</th><th class="num">Số mã NPL</th>'+(all?'<th class="num">Doanh số</th>':'')+'<th class="num">ĐM bình quân</th><th class="num">ĐM QT</th><th class="num">Min – Max ĐM</th><th class="num">Nhu cầu</th><th class="num">Thực xuất</th><th class="num">Chênh lệch</th><th class="num">%</th><th>Kết quả</th><th>Ghi chú</th></tr></thead><tbody>';
+    h+='<div class="scroll"><table'+(all?' class="tatca"':'')+'><thead><tr>'+(all?'<th class="sticky">Mã hàng</th><th>Tên vật tư</th>':'<th class="sticky">Tên vật tư</th>')+'<th>ĐVT</th><th class="num">Số mã NPL</th>'+(all?'<th class="num">Doanh số</th>':'')+'<th class="num">ĐM bình quân</th><th class="num dmqt">ĐM QT</th><th class="num">Min – Max ĐM</th><th class="num">Nhu cầu</th><th class="num">Thực xuất</th><th class="num">Chênh lệch</th><th class="num">%</th><th>Kết quả</th><th>Ghi chú</th></tr></thead><tbody>';
     f.forEach(function(r){
       var m=r.m,key=m.ma+'||'+m.vt,res,dc='',pc='';
       if(r.tag==='ok'){dc=mauVT(r.pct,sfmt(r.diff),tv);pc=mauVT(r.pct,spct(r.pct*100),tv);
@@ -1907,5 +1907,13 @@ html body #userbox #gear{display:inline-flex;align-items:center;justify-content:
 html body #umenu button,html body #userbox #umenu #theme{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;height:auto;min-height:36px;padding:6px 10px;border:0;border-radius:7px;background:none;color:var(--ink);font:inherit;font-size:13px;text-align:left;cursor:pointer}
 html body #umenu button:hover,html body #userbox #umenu #theme:hover{background:var(--accent-soft)}
 #umenu #theme::after{content:'Sáng/Tối'}
+</style>
+<style>
+/* chữ trên các nút chọn và ô chọn nằm giữa */
+html body .seg button{display:inline-flex;align-items:center;justify-content:center;text-align:center}
+html body .top select,html body #view .filters select{text-align:center;text-align-last:center}
+/* cột ĐM QT: tiêu đề và ô nhập cùng căn giữa */
+html body #view table th.dmqt,html body #view table td:has(>input.dmtt){text-align:center}
+html body #view table td input.dmtt{text-align:center}
 </style>
 </body></html>
