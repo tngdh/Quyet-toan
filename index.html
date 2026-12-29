@@ -729,7 +729,11 @@ function hhHien(){
   var t=$('hh');if(!t)return;
   var mot=S.ma!==ALL&&!!D.idx[S.ma];$('hhBox').hidden=!mot;if(!mot)return;
   var k=hhKey(S.ma),pend=S.noteEdit[k]!=null,v=hhSo(pend?S.noteEdit[k]:D.notes[k]);
+  hhCao();
   t.dataset.hh=k;t.value=v==null?'':nfSL.format(v)+'%';t.className='slvt hhin'+(pend?' has':(v!=null?' on':''))}
+/* lấy đúng chiều cao đang hiển thị của ô lọc vật tư, để 3 ô bằng nhau trên mọi màn hình */
+function hhCao(){var t=$('hh'),m=$('vtQ');if(t&&m&&m.offsetHeight)t.style.setProperty('height',m.offsetHeight+'px','important')}
+window.addEventListener('resize',hhCao);
 function hhDoi(){
   var t=$('hh'),k=t.dataset.hh,v=hhDoc(t.value),cu=D.notes[k]||'';
   if(v===null){v=cu;toast('% tiêu hao phải là số từ 0 đến 100, ví dụ 1 hoặc 1,5.',true)}
@@ -1009,7 +1013,7 @@ function viewQT(){
   $('view').innerHTML=
    '<div class="panel picker"><label class="cmb"><div class="combo"><input id="cb" aria-label="Mã hàng" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="cbl" placeholder="Gõ mã hàng hoặc khách hàng…"><div class="list" id="cbl" role="listbox" hidden></div></div></label>'+
    '<label><input type="search" aria-label="Tên vật tư" id="vtQ" value="'+esc(S.vtq)+'" placeholder="Lọc tên vật tư"></label>'+
-   '<div id="qtSeg"></div>'+noteBar().replace('<button','<span class="hhbox" id="hhBox" hidden><span>Tiêu hao</span><input type="text" inputmode="decimal" id="hh" class="slvt hhin" autocomplete="off" title="Cộng thêm vào Nhu cầu của mọi vật tư trong mã hàng này. Để trống thì không cộng." aria-label="Tiêu hao (%)"></span><button type="button" class="btn primary" id="ttSave" hidden></button><button')+'</div>'+
+   '<div id="qtSeg"></div>'+noteBar().replace('<button','<span class="hhbox" id="hhBox" hidden><span>TIÊU HAO %</span><input type="text" inputmode="decimal" id="hh" class="slvt hhin" autocomplete="off" title="Cộng thêm vào Nhu cầu của mọi vật tư trong mã hàng này. Để trống thì không cộng." aria-label="Tiêu hao (%)"></span><button type="button" class="btn primary" id="ttSave" hidden></button><button')+'</div>'+
    '<div class="cards" id="qtSum"></div><div class="panel sec" id="qtBody"></div>'+
    '<div class="duoi"><div id="ktBar" hidden></div><details class="panel how"><summary>Cách quyết toán đang áp dụng (bản phác thảo)</summary><ul>'+
    '<li><b>Thực xuất</b> = Xuất sản xuất + Xuất A12-H11 − Nhập lại sau sản xuất, gộp theo <b>mã hàng + tên vật tư</b>. Định mức lấy từ sheet DataDM, nhiều định mức thì lấy <b>bình quân cộng</b>, kèm khoảng min–max.</li>'+
