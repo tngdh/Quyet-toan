@@ -502,7 +502,12 @@ h1{font-size:19px}
 /* cột số liệu: tiêu đề căn phải thẳng với số */
 #view table thead th.can-phai{text-align:right}
 </style>
-</head><body>
+<style>
+html body #view .picker span.hhbox{display:inline-flex!important;flex-direction:row!important;flex-wrap:nowrap!important;flex:none;align-items:center;gap:6px;margin:0;white-space:nowrap;text-transform:none;letter-spacing:0;font-weight:600;font-size:12.5px;color:var(--muted)}
+html body #view .picker span.hhbox[hidden]{display:none!important}
+html body #view .picker span.hhbox input.hhin{width:64px;min-width:0;height:28px!important;width:64px!important;margin:0!important;display:inline-block;padding:0 6px;text-align:center}
+@media (max-width:900px){html body #view .picker span.hhbox input.hhin{height:42px!important}}
+</style></head><body>
 
 <div class="layout">
   <div class="sidecol"><div class="mtitle">Menu</div>
@@ -706,12 +711,30 @@ function dvtGon(v){return /^\s*kilo[\s-]*gram(me)?s?\s*$/i.test(v)?'Kgs':v}
 function slKey(m){return 'w4||'+m.ma+'||'+m.vt}
 function slSo(v){var t=String(v||'');if(t.indexOf('SL:')!==0)return null;var n=+t.slice(3);return n>0?n:null}
 function slCua(m){return m.sl!==undefined?m.sl:slSo(D.notes[slKey(m)])}
+/* % tiêu hao: nhập theo từng mã hàng, lưu cùng sheet GhiChu với khóa w4||mã hàng|| (vật tư để trống), dạng "HH:1" */
+function hhKey(ma){return 'w4||'+ma+'||'}
+function hhSo(v){var t=String(v||'');if(t.indexOf('HH:')!==0)return null;var n=+t.slice(3);return n>0?n:null}
+function hhCua(m){return m.hh!==undefined?m.hh:hhSo(D.notes[hhKey(m.ma)])}
+/* nhận 1, 1,5 hoặc 1%; để trống hoặc 0 là không tính tiêu hao; sai thì trả null */
+function hhDoc(t){t=String(t).replace(/[\s%]/g,'').replace(',','.');if(t==='')return '';
+  if(!/^\d+(\.\d+)?$/.test(t)||+t>100)return null;return +t>0?'HH:'+(+t):''}
+/* ô % tiêu hao chỉ hiện khi xem một mã hàng */
+function hhHien(){
+  var t=$('hh');if(!t)return;
+  var mot=S.ma!==ALL&&!!D.idx[S.ma];$('hhBox').hidden=!mot;if(!mot)return;
+  var k=hhKey(S.ma),pend=S.noteEdit[k]!=null,v=hhSo(pend?S.noteEdit[k]:D.notes[k]);
+  t.dataset.hh=k;t.value=v==null?'':nfSL.format(v);t.className='slvt hhin'+(pend?' has':(v!=null?' on':''))}
+function hhDoi(){
+  var t=$('hh'),k=t.dataset.hh,v=hhDoc(t.value),cu=D.notes[k]||'';
+  if(v===null){v=cu;toast('% tiêu hao phải là số từ 0 đến 100, ví dụ 1 hoặc 1,5.',true)}
+  if(v===cu||(v===''&&hhSo(cu)==null))delete S.noteEdit[k];else S.noteEdit[k]=v;
+  S.noteMsg='';nutLuu();veLai()}
 function calcMat(m,o){
   var sl=slCua(m),base=sl!=null?sl:o.ds,r={m:m,xuat:m.xuat,sl:sl};
   r.dm=m.btp>0?m.dmbtp/m.btp:(m.dmv>0?m.dmv:null);
   if(r.dm==null){r.tag='nodm';return r}
   if(base==null||base<=0){r.tag='nods';return r}
-  r.need=r.dm*base;r.diff=m.xuat-r.need;r.pct=r.need>0?r.diff/r.need:null;r.tag='ok';return r}
+  r.need=r.dm*base*(1+(hhCua(m)||0)/100);r.diff=m.xuat-r.need;r.pct=r.need>0?r.diff/r.need:null;r.tag='ok';return r}
 
 /* ---------- nhóm theo trạng thái (rows đã sắp xếp sẵn) ---------- */
 function grpSt(rows,unit){var out=[];
@@ -980,15 +1003,16 @@ function viewQT(){
   $('view').innerHTML=
    '<div class="panel picker"><label class="cmb"><div class="combo"><input id="cb" aria-label="Mã hàng" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="cbl" placeholder="Gõ mã hàng hoặc khách hàng…"><div class="list" id="cbl" role="listbox" hidden></div></div></label>'+
    '<label><input type="search" aria-label="Tên vật tư" id="vtQ" value="'+esc(S.vtq)+'" placeholder="Lọc tên vật tư"></label>'+
-   '<div id="qtSeg"></div>'+noteBar().replace('<button','<button type="button" class="btn primary" id="ttSave" hidden></button><button')+'</div>'+
+   '<div id="qtSeg"></div>'+noteBar().replace('<button','<span class="hhbox" id="hhBox" hidden><span>% tiêu hao</span><input type="text" inputmode="decimal" id="hh" class="slvt hhin" autocomplete="off" title="Cộng thêm vào Nhu cầu của mọi vật tư trong mã hàng này. Để trống thì không cộng." aria-label="% tiêu hao"></span><button type="button" class="btn primary" id="ttSave" hidden></button><button')+'</div>'+
    '<div class="cards" id="qtSum"></div><div class="panel sec" id="qtBody"></div>'+
    '<div class="duoi"><div id="ktBar" hidden></div><details class="panel how"><summary>Cách quyết toán đang áp dụng (bản phác thảo)</summary><ul>'+
    '<li><b>Thực xuất</b> = Xuất sản xuất + Xuất A12-H11 − Nhập lại sau sản xuất, gộp theo <b>mã hàng + tên vật tư</b>. Định mức lấy từ sheet DataDM, nhiều định mức thì lấy <b>bình quân cộng</b>, kèm khoảng min–max.</li>'+
-   '<li><b>Nhu cầu</b> = ĐM (ĐM QT nếu có điền, không thì ĐM bình quân) × <b>SL Màu/Cỡ</b>; để trống SL Màu/Cỡ thì nhân với Doanh số. <b>Chênh lệch</b> = Thực xuất − Nhu cầu. Số dương là xuất vượt định mức.</li>'+
+   '<li><b>Nhu cầu</b> = ĐM (ĐM QT nếu có điền, không thì ĐM bình quân) × <b>SL Màu/Cỡ</b>; để trống SL Màu/Cỡ thì nhân với Doanh số. Có điền <b>% tiêu hao</b> thì Nhu cầu nhân thêm (1 + %), áp dụng cho mọi vật tư của mã đó. <b>Chênh lệch</b> = Thực xuất − Nhu cầu. Số dương là xuất vượt định mức.</li>'+
    '<li>Mọi vật tư có định mức đều tính Nhu cầu và Chênh lệch. Lệch quá 1% là <i>Xuất thiếu</i> hoặc <i>Xuất vượt</i> (khi xem <i>Tất cả mã hàng</i> thì theo ngưỡng % tự đặt). Dòng đang lệch quá ±1% và đã lưu ghi chú sẽ hiện ở thẻ <i>Vật tư cần xử lý</i>. Có nhập <b>ĐM QT</b> thì Nhu cầu tính theo số đó; để trống thì dùng ĐM bình quân. Vật tư chưa có định mức gắn nhãn <i>Chưa điền ĐM</i>.</li></ul></details></div>';
   setupCombo();
   bindNotes($('qtBody'));
   $('ttSave').onclick=ttSave;
+  $('hh').onchange=hhDoi;
   $('vtQ').oninput=cho(function(e){S.vtq=e.target.value.trim();qtParts()});
   qtParts();
 }
@@ -1030,7 +1054,7 @@ function footQT(f,all,tv){
   return '<tfoot><tr><td class="sticky" title="Cộng các dòng đã có định mức">Tổng ('+fmt(a.length)+')</td>'+(all?t(''):'')+o(a.some(function(r){return r.sl!=null})?fmt(sum(a,function(r){return r.sl!=null?r.sl:r.o.ds})):'')+t(mot?esc(dvtGon(a[0].m.dvt)):'')+o('')+(all?o(''):'')+o('')+o('')+o('')+
     o(mot?fmt(nc):NHIEU_DVT)+o(mot?fmt(x):NHIEU_DVT)+o(mot?mauVT(nc?d/nc:0,sfmt(d),tv):NHIEU_DVT)+o(mot&&nc?mauVT(d/nc,spct(d/nc*100),tv):'')+t('')+t('')+'</tr></tfoot>'}
 function qtParts(){
-  var all=S.ma===ALL,o=D.idx[S.ma];ktBar(all?null:o);if(!all&&!o){$('qtSum').innerHTML='';$('qtSeg').innerHTML='';$('qtBody').innerHTML='<div class="empty">'+(S.maClear?'Gõ hoặc chọn một mã hàng ở ô tìm kiếm để xem quyết toán.':'Chưa có dữ liệu vật tư.')+'</div>';return}
+  var all=S.ma===ALL,o=D.idx[S.ma];ktBar(all?null:o);hhHien();if(!all&&!o){$('qtSum').innerHTML='';$('qtSeg').innerHTML='';$('qtBody').innerHTML='<div class="empty">'+(S.maClear?'Gõ hoặc chọn một mã hàng ở ô tìm kiếm để xem quyết toán.':'Chưa có dữ liệu vật tư.')+'</div>';return}
   var ds=all?D.qtList.filter(inP).sort(function(a,b){return a.xuat<b.xuat?1:(a.xuat>b.xuat?-1:(a.ma<b.ma?-1:1))}):[o],rows=[];
   ds.forEach(function(x){(D.matsBy[x.ma]||[]).forEach(function(m){var r=calcMat(ttApply(m),x);r.o=x;rows.push(r)})});
   var ok=rows.filter(function(r){return r.tag==='ok'});
@@ -1096,10 +1120,11 @@ function dmGoc(m){return m.tt!=null||m.bs?(m.dmgoc!=null?m.dmgoc:null):(m.btp>0?
 function ttGoc(m){var d=dmGoc(m);return d==null?'–':fmtd(d,3)}
 /* xem trước số đang gõ, chưa cần lưu */
 function ttApply(m){
-  var v=S.ttEdit[ttKey(m)],s=S.noteEdit[slKey(m)];if(v==null&&s==null)return m;
+  var v=S.ttEdit[ttKey(m)],s=S.noteEdit[slKey(m)],p=S.noteEdit[hhKey(m.ma)];if(v==null&&s==null&&p==null)return m;
   var c={},k;for(k in m)c[k]=m[k];
   if(v!=null){c.btp=0;c.dmv=v===''?dmGoc(m):+v}
   if(s!=null)c.sl=slSo(s);
+  if(p!=null)c.hh=hhSo(p);
   c.m0=m;return c}
 /* ô SL Màu/Cỡ: nhận 300, 1.000 (dấu chấm ngăn hàng nghìn) hoặc 12,5 */
 var nfSL=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:3});
@@ -1119,7 +1144,7 @@ function slBind(){
 /* vẽ lại bảng sau khi sửa ô số, giữ con trỏ ở ô đang đứng */
 function nutLuu0(){var b=$('noteSave');if(b){b.disabled=!noteCount();b.textContent=nhanLuu()}}
 function veLai(){setTimeout(function(){
-  var a=document.activeElement,attr=a&&['data-sl','data-tt','data-nk'].filter(function(x){return a.hasAttribute(x)})[0],val=attr&&a.getAttribute(attr);
+  var a=document.activeElement,attr=a&&['data-sl','data-tt','data-nk','data-hh'].filter(function(x){return a.hasAttribute(x)})[0],val=attr&&a.getAttribute(attr);
   qtParts();
   if(attr){var x=Array.prototype.filter.call(document.querySelectorAll('#qtBody ['+attr+']'),function(e){return e.getAttribute(attr)===val})[0];if(x)x.focus()}},0)}
 function ttInput(m,o){
@@ -1298,7 +1323,7 @@ function bindNotes(root){
     if(o){o.hidden=!hasExtra(sel);if(o.hidden)o.value=''}
     commit(k,withExtra(sel,o?o.value:''),[t,o]);if(hasExtra(sel)&&o)o.focus()});
   $('noteSave').onclick=function(){
-    var items=Object.keys(S.noteEdit).map(function(k){var p=k.split('||');return {t:p[0],loai:p[0]==='w5'?'Ghi chú vật tư':(p[0]==='w4'?'SL Màu/Cỡ':WN[p[0]]),ma:p[1],vt:p[2]||'',note:S.noteEdit[k]}});
+    var items=Object.keys(S.noteEdit).map(function(k){var p=k.split('||');return {t:p[0],loai:p[0]==='w5'?'Ghi chú vật tư':(p[0]==='w4'?(p[2]?'SL Màu/Cỡ':'% tiêu hao'):WN[p[0]]),ma:p[1],vt:p[2]||'',note:S.noteEdit[k]}});
     items.slice().forEach(function(it){if(it.t==='w1'&&!it.note&&D.notes['w0||'+it.ma+'||'])items.push({t:'w0',loai:'Dở dang hoàn thiện',ma:it.ma,vt:'',note:''})});
     items.slice().forEach(function(it){if(it.t==='w5'&&D.w7old['w5||'+it.ma+'||'+it.vt])items.push({t:'w7',loai:'Ghi chú vật tư',ma:it.ma,vt:it.vt,note:''})});
     if(!items.length)return;
@@ -1313,7 +1338,7 @@ function bindNotes(root){
 /* ---- Ctrl+Z: trả lại bước nhập trước (chỉ với những gì CHƯA lưu) ---- */
 var buoc=[],moc=null,dangHoan=false;
 function chupNhap(){return JSON.stringify([S.noteEdit,S.ttEdit,S.dmEdit])}
-function laONhap(e){return !!(e&&e.matches&&e.matches('#view [data-nk],#view [data-sl],#view [data-tt],#view [data-k]'))}
+function laONhap(e){return !!(e&&e.matches&&e.matches('#view [data-nk],#view [data-sl],#view [data-hh],#view [data-tt],#view [data-k]'))}
 document.addEventListener('focusin',function(e){if(laONhap(e.target)){e.target._goc=e.target.value;if(moc===null)moc=chupNhap()}});
 function ghiBuoc(){
   if(dangHoan)return;var c=chupNhap();if(moc===null)moc='[{},{},{}]';
