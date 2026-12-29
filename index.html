@@ -1984,7 +1984,7 @@ function apply(t){
   moi.forEach(function(r){body.appendChild(r)});
   if(dang&&dang!==document.activeElement&&body.contains(dang))dang.focus()}
 /* ẩn/hiện cột: nhớ lựa chọn trên trình duyệt này, áp dụng cho mọi tab */
-var COLS=['Khách hàng','Ngày xuất hàng','Ngày quyết toán','Số mã NPL','Min – Max ĐM'],hidden={};
+var COLS=['Khách hàng','Ngày xuất hàng','Ngày quyết toán','Kho','Số mã NPL','Min – Max ĐM'],hidden={};
 try{hidden=JSON.parse(localStorage.getItem('qt_cols')||'{}')||{}}catch(e){}
 function colName(h){return h.textContent.trim()}
 function hideCols(t){
