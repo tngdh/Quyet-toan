@@ -1135,7 +1135,7 @@ function qtParts(){
     if(S.qtf==='under')return r.tag==='ok'&&r.pct<-tt;
     if(S.qtf==='warn')return r.tag==='nodm'||r.tag==='nods';
     return true});
-  $('khoSeg').innerHTML=segHtml('data-kho',S.kho||'all',[['all','Mọi kho'],['Nguyên liệu','Nguyên liệu'],['Phụ liệu','Phụ liệu']]);
+  $('khoSeg').innerHTML=segHtml('data-kho',S.kho||'all',[['all','Tất cả'],['Nguyên liệu','Nguyên liệu'],['Phụ liệu','Phụ liệu']]);
   document.querySelectorAll('[data-kho]').forEach(function(b){b.onclick=function(){S.kho=b.dataset.kho;qtParts()}});
   $('qtSeg').innerHTML=segHtml('data-qf',S.qtf,[['all','Tất cả ('+c.all+')'],['under','Xuất thiếu ('+c.under+')'],['over','Xuất vượt ('+c.over+')'],['warn','Cần xem lại ('+c.warn+')']])+
     (all?nguong('Lệch >','thr',S.thr,'Ngưỡng lệch phần trăm, áp dụng cho cả thiếu và vượt'):'');
