@@ -507,6 +507,12 @@ html body #view .picker span.hhbox{display:inline-flex!important;flex-direction:
 html body #view .picker span.hhbox[hidden]{display:none!important}
 html body #view .picker span.hhbox input.hhin{width:64px;min-width:0;height:28px!important;width:64px!important;margin:0!important;display:inline-block;padding:0 6px;text-align:center}
 @media (max-width:900px){html body #view .picker span.hhbox input.hhin{height:42px!important}}
+/* % tiêu hao nằm giữa khoảng trống; viền giống ô tìm kiếm */
+html body #view .picker .notebar span.hhbox{flex:1 1 auto!important;justify-content:center}
+html body #view .picker .notebar:has(.hhbox:not([hidden])) .msg{flex:0 1 auto;width:auto;max-width:35%}
+html body #view .picker .notebar:has(.hhbox:not([hidden])) .msg:empty{display:none}
+html body #view .picker span.hhbox input.hhin{border:1px solid rgb(211, 178, 85)!important;border-radius:8px!important}
+html body #view .picker span.hhbox input.hhin.has{border-color:var(--wait)!important}
 </style></head><body>
 
 <div class="layout">
