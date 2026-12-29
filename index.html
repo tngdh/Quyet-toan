@@ -1386,16 +1386,17 @@ function applyDm(it){
 
 /* ================= Import dữ liệu hàng tháng ================= */
 var IMT={
-  tong:{name:'Datatong',title:'Bước 1 · Sheet Datatong',desc:'Thông tin từng mã hàng: ngày xuất, ngày quyết toán, kế hoạch, doanh số, nhập và xuất thành phẩm.',
+  tong:{name:'Datatong',title:'Bước 1 · Tổng hợp đơn hàng (Datatong)',
+    nguon:['Báo cáo kho / Báo cáo tình hình mã hàng (STT 23)','Từ tháng hiện tại đến tháng cuối cùng năm sau (ví dụ T12: 01/12/2026 – 31/12/2027)','Khách hàng: Tất cả · Chi nhánh: ĐH'],desc:'Thông tin từng mã hàng: ngày xuất, ngày quyết toán, kế hoạch, doanh số, nhập và xuất thành phẩm.',
     req:['Mã hàng','Khách hàng','Ngày xuất hàng','SL kế hoạch','Doanh số','Nhập TP','Xuất TP'],
     modes:[['upsert','Cập nhật theo mã hàng (ghi đè mã trùng, thêm mã mới)'],['replace','Thay thế toàn bộ sheet'],['append','Chỉ nối thêm vào cuối sheet']]},
-  dm:{name:'importDM',alt:'DataDM',title:'Bước 2 · Định mức (importDM)',desc:'Định mức chi tiết theo mã hàng, app tự gộp sang sheet DataDM. Chỉ cần import khi có mã mới hoặc định mức thay đổi.',
+  dm:{nguon:['Báo cáo kho / Báo cáo tổng hợp xuất theo Định mức (STT 24)','Chạy 3 tháng gần nhất đến ngày hiện tại (ví dụ T12: 01/10/2026 – 31/12/2026)','Khách hàng: Tất cả · Chi nhánh: ĐH'],name:'importDM',alt:'DataDM',title:'Bước 2 · Định mức (importDM)',desc:'Định mức chi tiết theo mã hàng, app tự gộp sang sheet DataDM. Chỉ cần import khi có mã mới hoặc định mức thay đổi.',
     req:['Mã hàng','Tên vật tư','ĐVT','Định mức'],
     modes:[['upsert','Cập nhật theo mã hàng (xóa dòng cũ của mã có trong file, rồi thêm dòng mới)'],['replace','Thay thế toàn bộ sheet'],['append','Chỉ nối thêm vào cuối sheet']]},
-  xuat:{raw:true,name:'importxuat',title:'Bước 3 · Phiếu xuất kho (trong tháng)',desc:'Chỉ lấy loại phiếu "Xuất sản xuất" và "Xuất A12-H11".',
+  xuat:{nguon:['Báo cáo kho / Tổng hợp xuất kho theo phiếu xuất (STT 03)','Tháng hiện tại, từ ngày đầu đến ngày cuối tháng (ví dụ T12: 01/12/2026 – 31/12/2026)','Khách hàng: Tất cả · Chi nhánh: ĐH · Loại xuất: Xuất sản xuất'],raw:true,name:'importxuat',title:'Bước 3 · Phiếu xuất kho (trong tháng)',desc:'Chỉ lấy loại phiếu "Xuất sản xuất" và "Xuất A12-H11".',
     loai:['xuất sản xuất','xuất a12-h11'],date:'Ngày xuất',type:'Loại phiếu xuất',qty:'Số lượng xuất',
     req:['Ngày xuất','Loại phiếu xuất','Mã hàng','Tên vật tư','Mã NPL','ĐVT','Số lượng xuất']},
-  nhap:{raw:true,name:'importnhap',title:'Bước 4 · Phiếu nhập lại (trong tháng)',desc:'Chỉ lấy loại phiếu "Nhập lại sau SX". Số này được trừ khỏi số xuất.',
+  nhap:{nguon:['Báo cáo kho / Tổng hợp nhập kho theo phiếu nhập (STT 01)','Tháng hiện tại, từ ngày đầu đến ngày cuối tháng (ví dụ T12: 01/12/2026 – 31/12/2026)','Khách hàng: Tất cả · Chi nhánh: ĐH · Loại nhập: Nhập lại sau SX'],raw:true,name:'importnhap',title:'Bước 4 · Phiếu nhập lại (trong tháng)',desc:'Chỉ lấy loại phiếu "Nhập lại sau SX". Số này được trừ khỏi số xuất.',
     loai:['nhập lại sau sx','nhập lại sau sản xuất'],date:'Ngày nhập',type:'Loại phiếu nhập',qty:'SL thực nhập',
     req:['Ngày nhập','Loại phiếu nhập','Mã hàng','Tên vật tư','Mã NPL','ĐVT','SL thực nhập']}
 };
@@ -1427,6 +1428,8 @@ function imReadFile(t,file){
       imParse(t)}
     catch(e){st.msg='File không đọc được: '+(e&&e.message?e.message:e);st.cls='er';imRender()}};
   if(csv)fr.readAsText(file,'utf-8');else fr.readAsArrayBuffer(file)}
+/* cách lấy file nguồn của từng bước: sửa chữ ở mục nguon trong IMT */
+function nguonHtml(cfg){return cfg.nguon?'<ul class="nguon">'+['Nguồn dữ liệu','Thời gian','Điều kiện lọc'].map(function(n,i){return '<li><b>'+n+':</b> '+esc(cfg.nguon[i])+'</li>'}).join('')+'</ul>':''}
 function imParse(t){
   var st=IM[t],cfg=IMT[t];
   var aoa=XLSX.utils.sheet_to_json(st.wb.Sheets[st.sel],{header:1,raw:true,defval:'',blankrows:false});
@@ -1518,7 +1521,7 @@ function imLanHtml(t){
   else s='Import gần nhất: <b>'+esc(x.luc)+'</b> · '+esc(x.ai)+(x.thang?' · '+esc(x.thang):'')+(x.dong?' · '+(t==='tong'||t==='dm'?'sheet có ':'')+esc(x.dong):'');
   return '<div class="imlan">'+s+'</div>'}
 function imPanel(t){
-  var st=IM[t],cfg=IMT[t],i=st.info,h='<div class="panel"><h2>'+cfg.title+'</h2><p>'+cfg.desc+'</p>'+imLanHtml(t);
+  var st=IM[t],cfg=IMT[t],i=st.info,h='<div class="panel"><h2>'+cfg.title+'</h2><p>'+cfg.desc+'</p>'+nguonHtml(cfg)+imLanHtml(t);
   h+='<label class="drop"><input type="file" data-imf="'+t+'" accept=".xlsx,.xls,.csv"'+(st.busy?' disabled':'')+'><span>'+(st.fileName?esc(st.fileName):'Chọn file Excel hoặc CSV')+'</span><small>'+(st.fileName?'Bấm để chọn file khác':'Bấm để chọn file từ máy')+'</small></label>';
   if(i&&cfg.raw)h+=imRawInfo(t);
   else if(i){
@@ -2193,6 +2196,7 @@ html body .camdam{color:var(--tim);font-weight:700}
 /* kiểm tra quyết toán */
 #ktBar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:6px 10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;font-size:13px}
 #ktBar[hidden]{display:none}
+#view ul.nguon{margin:6px 0;padding:6px 10px 6px 26px;background:var(--note-bg);border:1px solid var(--note-line);border-radius:8px;font-size:12.5px;line-height:1.6;color:var(--ink)}
 #ktBar{order:2;margin-left:auto;justify-content:flex-end}
 #ktBar .ktnut{display:flex;flex-wrap:wrap;gap:6px}
 .duoi{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
