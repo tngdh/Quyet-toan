@@ -1521,7 +1521,7 @@ function imLanHtml(t){
   else s='Import gần nhất: <b>'+esc(x.luc)+'</b> · '+esc(x.ai)+(x.thang?' · '+esc(x.thang):'')+(x.dong?' · '+(t==='tong'||t==='dm'?'sheet có ':'')+esc(x.dong):'');
   return '<div class="imlan">'+s+'</div>'}
 function imPanel(t){
-  var st=IM[t],cfg=IMT[t],i=st.info,h='<div class="panel"><h2>'+cfg.title+'</h2><p>'+cfg.desc+'</p>'+nguonHtml(cfg)+imLanHtml(t);
+  var st=IM[t],cfg=IMT[t],i=st.info,h='<div class="panel"><h2>'+cfg.title+'</h2>'+nguonHtml(cfg)+imLanHtml(t);
   h+='<label class="drop"><input type="file" data-imf="'+t+'" accept=".xlsx,.xls,.csv"'+(st.busy?' disabled':'')+'><span>'+(st.fileName?esc(st.fileName):'Chọn file Excel hoặc CSV')+'</span><small>'+(st.fileName?'Bấm để chọn file khác':'Bấm để chọn file từ máy')+'</small></label>';
   if(i&&cfg.raw)h+=imRawInfo(t);
   else if(i){
@@ -2196,7 +2196,7 @@ html body .camdam{color:var(--tim);font-weight:700}
 /* kiểm tra quyết toán */
 #ktBar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:6px 10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;font-size:13px}
 #ktBar[hidden]{display:none}
-#view ul.nguon{margin:6px 0;padding:6px 10px 6px 26px;background:var(--note-bg);border:1px solid var(--note-line);border-radius:8px;font-size:12.5px;line-height:1.6;color:var(--ink)}
+#view ul.nguon{margin:6px 0;padding:0 0 0 18px;font-size:12.5px;line-height:1.6;color:var(--muted)}#view ul.nguon b{color:inherit}
 #ktBar{order:2;margin-left:auto;justify-content:flex-end}
 #ktBar .ktnut{display:flex;flex-wrap:wrap;gap:6px}
 .duoi{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
@@ -2218,5 +2218,5 @@ html body #view input#tol{text-align:center;padding-left:4px;padding-right:4px;b
 html body #view input#tol::-webkit-inner-spin-button,html body #view input#tol::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 </style>
 <style>html body .cnt.qth.co{background:var(--done-bg);color:var(--done);font-weight:700}</style>
-<style>.imlan{font-size:12px;color:var(--muted);padding:5px 10px;margin:0 0 6px;border-radius:8px;background:var(--line-soft)}.imlan b{color:var(--ink)}</style>
+<style>.imlan{font-size:12px;color:var(--muted);margin:0 0 6px;font-style:italic;text-align:right}.imlan b{color:inherit}</style>
 </body></html>
