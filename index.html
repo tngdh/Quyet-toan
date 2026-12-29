@@ -925,8 +925,9 @@ function ktBar(o){
   if(q.duyet&&st==='cho')nut+=btn('duyet','Duyệt',1);
   if(q.duyet&&(st==='cho'||st==='xong'))nut+=btn('tra','Trả lại');
   if(st==='cho'&&k&&(q.duyet||q.kt))nut+=btn('bo','Bỏ xác nhận');
-  b.hidden=false;
-  b.innerHTML=ktPill(st)+'<span class="ktai">'+ai.join(' &nbsp;·&nbsp; ')+'</span><span class="ktnut">'+
+  /* mã chưa làm gì: chỉ cần nút xác nhận, không hiện thêm nhãn "Chưa kiểm tra" */
+  b.hidden=st==='chua'&&!nut;
+  b.innerHTML=(st==='chua'?'':ktPill(st))+'<span class="ktai">'+ai.join(' &nbsp;·&nbsp; ')+'</span><span class="ktnut">'+
     (S.ktTra===o.ma?'<input type="text" id="ktLydo" maxlength="500" placeholder="Lý do trả lại (bắt buộc)" aria-label="Lý do trả lại">'+btn('gui','Gửi trả lại',1)+btn('huy','Hủy'):nut)+'</span>';
   b.querySelectorAll('[data-kt]').forEach(function(e){e.onclick=function(){
     var a=e.dataset.kt,dau=ktDau(o);
@@ -2192,6 +2193,7 @@ html body .camdam{color:var(--tim);font-weight:700}
 /* kiểm tra quyết toán */
 #ktBar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:6px 10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;font-size:13px}
 #ktBar[hidden]{display:none}
+#ktBar{order:2;margin-left:auto;justify-content:flex-end}
 #ktBar .ktnut{display:flex;flex-wrap:wrap;gap:6px}
 .duoi{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
 .duoi>details.how{flex:1 1 260px;min-width:0;margin:0}
