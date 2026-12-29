@@ -470,7 +470,7 @@ td select.noteSel,td select.noteSel.empty{padding:0 6px;text-align:left}
 /* thẻ số liệu: cùng một nền tím nhẹ; số cảnh báo giữ màu chữ đỏ */
 .cards{gap:6px;background:none;border:0;border-radius:0;overflow:visible}
 .card{--tone:#6246c4;background:color-mix(in srgb,var(--tone) 9%,var(--surface));border:1px solid color-mix(in srgb,var(--tone) 24%,var(--surface));border-radius:var(--r-lg)}
-.card .v{color:color-mix(in srgb,var(--tone) 70%,var(--ink))}
+.card .v{color:var(--ink)}
 button.card:hover,button.card[aria-pressed=true]{background:color-mix(in srgb,var(--tone) 17%,var(--surface));border-color:var(--tone)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .card{--tone:#a996ff}}
 :root[data-theme="dark"] .card{--tone:#a996ff}
