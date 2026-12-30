@@ -805,9 +805,9 @@ function viewTQ(){
   var khs=Object.keys(D.orders.filter(inP).reduce(function(a,o){a[o.kh]=1;return a},{})).sort();if(S.kh!=='all'&&khs.indexOf(S.kh)<0)S.kh='all';
   var base=fRows(true),c={all:base.length,run:0,wait:0,done:0,late:0};base.forEach(function(o){c[status(o)]++;if(qtMuon(o))c.late++});
   $('view').innerHTML=
-   '<div class="panel filters"><div class="fg"><span class="ctl"><span class="lb">Khách hàng</span></span><select id="kh" aria-label="Khách hàng"><option value="all">Tất cả</option>'+khs.map(function(k){return '<option'+(S.kh===k?' selected':'')+'>'+esc(k)+'</option>'}).join('')+'</select></div>'+
+   '<div class="panel filters">'+fHtml()+'<div class="fg"><span class="ctl"><span class="lb">Khách hàng</span></span><select id="kh" aria-label="Khách hàng"><option value="all">Tất cả</option>'+khs.map(function(k){return '<option'+(S.kh===k?' selected':'')+'>'+esc(k)+'</option>'}).join('')+'</select></div>'+
    '<div class="fg"><span class="ctl"><span class="lb">Tình trạng</span></span>'+segHtml('data-st',S.st,[['all','Tất cả ('+c.all+')'],['run','Đang sản xuất ('+c.run+')','t-run'],['wait','Chờ quyết toán ('+c.wait+')','t-wait'],['done','Đã quyết toán ('+c.done+')','t-done'],['late','Quyết toán muộn ('+c.late+')','t-late']])+'</div>'+
-   fHtml()+'</div>'+
+   '</div>'+
    '<div class="cards" id="tqCards"></div>'+
    '<div class="panel sec" id="tqTable"></div>'+
    '<details class="panel how"><summary>Cách tính các cột</summary><ul>'+
@@ -1628,7 +1628,7 @@ function viewQH(){
   var khs=Object.keys(base.reduce(function(a,o){a[o.kh]=1;return a},{})).sort();if(S.kh!=='all'&&khs.indexOf(S.kh)<0)S.kh='all';
   base.forEach(function(o){var k=bk(o.qt,'m');if(!seen[k]){seen[k]=1;ms.push(k)}});ms.sort().reverse();if(S.qm!=='all'&&ms.indexOf(S.qm)<0)S.qm='all';
   $('view').innerHTML=
-   '<div class="panel filters"><div class="fg"><span class="ctl"><span class="lb">Khách hàng</span></span><select id="kh" aria-label="Khách hàng"><option value="all">Tất cả</option>'+khs.map(function(k){return '<option'+(S.kh===k?' selected':'')+'>'+esc(k)+'</option>'}).join('')+'</select></div>'+
+   '<div class="panel filters">'+fHtml()+'<div class="fg"><span class="ctl"><span class="lb">Khách hàng</span></span><select id="kh" aria-label="Khách hàng"><option value="all">Tất cả</option>'+khs.map(function(k){return '<option'+(S.kh===k?' selected':'')+'>'+esc(k)+'</option>'}).join('')+'</select></div>'+
    '<div class="fg"><span class="ctl"><span class="lb">Tháng quyết toán</span></span><select id="qm" aria-label="Tháng quyết toán"><option value="all">Tất cả</option>'+ms.map(function(k){return '<option value="'+k+'"'+(S.qm===k?' selected':'')+'>'+bFull(k,'m')+'</option>'}).join('')+'</select></div>'+
    fHtml()+'</div><div class="cards" id="qhCards"></div><div class="panel sec" id="qhTable"></div>'+
    '<details class="panel how"><summary>Cách tính</summary><ul>'+
