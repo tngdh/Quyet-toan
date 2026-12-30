@@ -913,18 +913,21 @@ function ktDau(o,k){
   var t=ktMats(o,k).map(function(m){var sl=slSo(D.notes[slKey(m)]);return m.vt+'|'+Math.round((m.xuat||0)*100)+'|'+(m.dmv?Math.round(m.dmv*10000):'')+(sl!=null?'|'+sl:'')}).sort().join(';')+'#'+(o.ds==null?'':o.ds);
   if(k){var hh=hhSo(D.notes[hhKey(o.ma)]);if(hh!=null)t+='%'+hh}
   var h=5381;for(var i=0;i<t.length;i++)h=((h*33)^t.charCodeAt(i))>>>0;return 'd'+h.toString(36)}
+/* dòng "trả lại" có lý do này là một lần hủy duyệt, không hiện là "Trả lại" */
+var HUY_DUYET='Hủy duyệt';
 function ktInfo(o){
   var r=(D.kiemtra&&D.kiemtra.ma[o.ma])||{},full=ktDau(o),p={};
   ['nl','pl'].forEach(function(k){
     var e=r[k]||null,st=!ktMats(o,k).length?'na':(!e?'chua':(e.dau===ktDau(o,k)||e.dau===full?'ok':'doi'));
     p[k]={st:st,e:e}});
   var co=['nl','pl'].filter(function(k){return p[k].st!=='na'}),xong=co.filter(function(k){return p[k].st==='ok'}).length,st;
-  if(r.tra)st='tra';
-  else if(r.duyet&&r.duyet.dau===full)st='xong';
-  else if(r.duyet||co.some(function(k){return p[k].st==='doi'}))st='lai';
+  var huy=!!r.tra&&r.tra.lydo===HUY_DUYET,tra=huy?null:r.tra,duyet=huy?null:r.duyet;
+  if(tra)st='tra';
+  else if(duyet&&duyet.dau===full)st='xong';
+  else if(duyet||co.some(function(k){return p[k].st==='doi'}))st='lai';
   else if(co.length&&xong===co.length)st='cho';
   else st=xong?'mot':'chua';
-  return {st:st,nl:p.nl,pl:p.pl,duyet:r.duyet||null,tra:r.tra||null,cuoi:r.cuoi||null}}
+  return {st:st,nl:p.nl,pl:p.pl,duyet:duyet||null,tra:tra||null,cuoi:r.cuoi||null}}
 function ktQuyen(){return (D.kiemtra&&D.kiemtra.quyen)||{}}
 function ktPill(st){return '<span class="pill '+KT[st][1]+'">'+KT[st][0]+'</span>'}
 /* cần kiểm tra: mọi mã Chờ quyết toán + mã Đã quyết toán xuất hàng từ tháng hiện tại trở đi */
@@ -954,6 +957,7 @@ function ktGui(items,xong){
     if(!res||!res.kt){loi('máy chủ chưa cài phần kiểm tra (xem file KiemTra.gs).');return}
     ktBusy=false;D.kiemtra=res.kt;S.ktChon={};S.ktTra=null;
     var bq=(res.boqua||[]).length;
+    if(!res.saved&&!bq){loi('cần cập nhật file KiemTra.gs trong Apps Script rồi triển khai phiên bản mới.');return}
     toast(bq?'Đã lưu '+res.saved+' mã. '+bq+' mã không lưu được (số liệu hoặc trạng thái đã đổi, hoặc bạn không có quyền). Bấm Tải lại để xem mới nhất.':(xong||'Đã lưu.'),bq>0);
     render()
   },function(e){loi(e&&e.message?e.message:e)})}
@@ -977,7 +981,7 @@ function ktBar(o){
     }});
   if(st==='xong')nut+=tt('Phê duyệt',1,'',null,i.duyet.ten+' đã duyệt '+i.duyet.luc+(i.duyet.lydo?' (duyệt thẳng)':''),1);
   else if(q.duyet&&(q.admin||st==='cho'))nut+=tt('Phê duyệt',0,'duyet',null,st==='cho'?'Chờ phê duyệt':'Phê duyệt khi chưa đủ xác nhận kiểm tra',0);
-  if(q.duyet&&(st==='mot'||st==='cho'||st==='xong'))nut+=btn('tra','Trả lại');
+  if(q.duyet&&st==='xong')nut+=btn('huyduyet','Hủy duyệt');
   var ghi=st==='tra'?'<b>'+esc(i.tra.ten)+'</b> trả lại: <span class="am">'+esc(i.tra.lydo)+'</span>':'';
   b.hidden=!nut&&!ghi&&st!=='lai';
   b.innerHTML=(st==='tra'||st==='lai'?ktPill(st):'')+(ghi?'<span class="ktai">'+ghi+'</span>':'')+'<span class="ktnut">'+
@@ -986,6 +990,7 @@ function ktBar(o){
     var a=e.dataset.kt,k=e.dataset.k,dau=ktDau(o,k);
     if(a==='tra'){S.ktTra=o.ma;ktBar(o);$('ktLydo').focus();return}
     if(a==='huy'){S.ktTra=null;ktBar(o);return}
+    if(a==='huyduyet'){if(window.confirm('Hủy duyệt mã '+o.ma+'?'))ktGui([{kt:'boduyet',ma:o.ma,dau:dau}],'Đã hủy duyệt mã '+o.ma+'.');return}
     if(a==='gui'){var l=$('ktLydo').value.trim();if(!l){toast('Nhập lý do trả lại.',true);$('ktLydo').focus();return}ktGui([{kt:'tra',ma:o.ma,dau:dau,lydo:l}],'Đã trả lại mã '+o.ma+'.');return}
     if(a==='kiem'||a==='duyet'){
       if(Object.keys(S.noteEdit).length||Object.keys(S.ttEdit).length){toast('Còn ghi chú hoặc ĐM QT chưa lưu. Lưu trước rồi xác nhận.',true);return}
@@ -1006,7 +1011,7 @@ function ktParts(){
   var c={all:all.length,chua:0,mot:0,cho:0,tra:0,lai:0,xong:0};all.forEach(function(r){c[r.i.st]++});
   var pc=function(n){return n?fmtd(n/c.all*100,1)+'% số mã':''};
   $('ktCards').innerHTML=card('Cần kiểm tra',fmt(c.all),S.py==='from'?'mọi mã chờ QT + đã QT từ T'+(+today.slice(5,7))+'/'+today.slice(0,4):'chờ + đã quyết toán')+card('Chưa kiểm tra',fz(c.chua),pc(c.chua))+card('Đã kiểm 1/2',fz(c.mot),pc(c.mot))+card('Đã kiểm đủ',fz(c.cho),pc(c.cho))+
-    card('Trả lại / Kiểm lại',canhDD(c.tra+c.lai,fz(c.tra+c.lai)),'')+card('Đã duyệt',fz(c.xong),'')+card('Hoàn thành',c.all?(c.cho+c.xong?fmtd((c.cho+c.xong)/c.all*100,1):'0')+'%':'–',c.all?'đã duyệt '+(c.xong?fmtd(c.xong/c.all*100,1):'0')+'%':'');
+    card('Đã duyệt',fz(c.xong),'')+card('Hoàn thành',c.all?(c.cho+c.xong?fmtd((c.cho+c.xong)/c.all*100,1):'0')+'%':'–',c.all?'đã duyệt '+(c.xong?fmtd(c.xong/c.all*100,1):'0')+'%':'');
   $('ktSeg').innerHTML=segHtml('data-ktf',S.ktf,['all','chua','mot','cho','xong'].map(function(k){return [k,(k==='all'?'Tất cả':KT[k][0])+' ('+c[k]+')']}));
   var rows=all.filter(function(r){return (S.ktf==='all'||r.i.st===S.ktf)&&matchQ(r.o.ma)}).sort(function(a,b){return String(a.o.xuat||'9999').localeCompare(String(b.o.xuat||'9999'))||a.o.ma.localeCompare(b.o.ma,'vi',{numeric:true})});
   /* admin tích được mọi mã chưa duyệt; người duyệt khác chỉ tích mã đã kiểm đủ */
@@ -1020,7 +1025,7 @@ function ktParts(){
   var cols=[C('Mã hàng',function(r){return '<span class="xbtn">'+mh(r.o.ma)+'</span>'}),C('Khách hàng',function(r){return khName(r.o.kh)}),C('Ngày xuất hàng',function(r){return fd(r.o.xuat)}),C('Trạng thái',function(r){return pill(status(r.o))}),
     C('Dòng lệch ±1%',function(r){var s=qtStat(r.o);return fz(s.over+s.under)},1),C('Kết quả',function(r){return ktPill(r.i.st)}),
     C('Nguyên liệu',cotKho('nl')),C('Phụ liệu',cotKho('pl')),
-    C('Người duyệt',function(r){return r.i.st==='xong'?esc(r.i.duyet.ten)+(r.i.duyet.lydo?' (duyệt thẳng)':''):'–'}),C('Lý do trả lại',function(r){return r.i.st==='tra'?esc(r.i.tra.lydo):'–'})];
+    C('Người duyệt',function(r){return r.i.st==='xong'?esc(r.i.duyet.ten)+(r.i.duyet.lydo?' (duyệt thẳng)':''):'–'})];
   if(q.duyet)cols.push(C('Chọn',function(r){return duocChon(r)?'<input type="checkbox" data-chon="'+esc(r.o.ma)+'"'+(S.ktChon[r.o.ma]?' checked':'')+' aria-label="Chọn mã '+esc(r.o.ma)+'">':''}));
   $('ktTable').innerHTML=table(cols,rows,{empty:'Không có mã hàng nào.'});
   var nut=function(){
@@ -2233,7 +2238,7 @@ html body #view .picker #ktBar .btn.ktt.cho:disabled{opacity:1}
   html body #view .picker #ktBar{width:100%}
   html body #view .picker #ktBar .ktnut{width:100%;flex-wrap:nowrap;gap:6px}
   html body #view .picker #ktBar .btn{flex:1 1 auto;min-width:0;padding:0 6px;white-space:nowrap;justify-content:center}
-  html body #view .picker #ktBar .btn[data-kt="tra"]{flex:0 0 auto;padding:0 10px}
+  html body #view .picker #ktBar .btn[data-kt="huyduyet"]{flex:0 0 auto;padding:0 10px}
 }
 .kttick.mo{opacity:.35}
 </style>
