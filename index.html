@@ -1045,6 +1045,7 @@ function viewQT(){
    '<div class="panel picker"><label class="cmb"><div class="combo"><input id="cb" aria-label="Mã hàng" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="cbl" placeholder="Gõ mã hàng hoặc khách hàng…"><div class="list" id="cbl" role="listbox" hidden></div></div></label>'+
    '<label><input type="search" aria-label="Tên vật tư" id="vtQ" value="'+esc(S.vtq)+'" placeholder="Lọc tên vật tư"></label>'+
    '<span class="hhbox" id="hhBox" hidden><span>TIÊU HAO %</span><input type="text" inputmode="decimal" id="hh" class="slvt hhin" autocomplete="off" title="Cộng thêm vào Nhu cầu của mọi vật tư trong mã hàng này. Để trống thì không cộng." aria-label="Tiêu hao (%)"></span>'+
+   '<i class="ngat" aria-hidden="true"></i>'+
    '<div class="khofg" role="group" aria-label="Kho"><div id="khoSeg"></div></div>'+
    '<div id="qtSeg"></div>'+noteBar().replace('<button','<button type="button" class="btn primary" id="ttSave" hidden></button><button').replace('</button></div>','</button><div id="ktBar" hidden></div></div>')+'</div>'+
    '<div class="cards" id="qtSum"></div><div class="panel sec" id="qtBody"></div>'+
@@ -2234,5 +2235,10 @@ html body #view .picker #ktBar .btn.ktt.cho:disabled{opacity:1}
   html body #view .picker #ktBar .btn[data-kt="tra"]{flex:0 0 auto;padding:0 10px}
 }
 .kttick.mo{opacity:.35}
+</style>
+<style>
+/* hàng 1: ô tìm + tiêu hao; hàng 2: bộ lọc kho, tình trạng ở đầu hàng, nút bên phải */
+html body #view .picker{flex-wrap:wrap}
+html body #view .picker>.ngat{flex:0 0 100%;height:0;margin:0 0 -8px;order:0}
 </style>
 </body></html>
