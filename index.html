@@ -469,7 +469,9 @@ td select.noteSel,td select.noteSel.empty{padding:0 6px;text-align:left}
 .picker .notebar{margin-right:0!important}
 .picker #ktBar{order:0;margin:0;padding:0;background:none;border:0;gap:4px 8px;font-size:12px}
 .picker #ktBar .btn{height:var(--h)}
-@media (min-width:901px) and (max-width:1700px){.picker #ktBar .ktai:not(:has(.am)){display:none}.picker #ktBar .btn{padding:0 8px}}
+html body #view .picker .notebar{flex:1 1 auto!important;min-width:0!important;flex-wrap:wrap}
+html body #view .picker #ktBar{flex-wrap:wrap;min-width:0;max-width:100%}
+@media (min-width:901px) and (max-width:1700px){.picker #ktBar .btn{padding:0 8px}}
 /* thẻ số liệu: cùng một nền tím nhẹ; số cảnh báo giữ màu chữ đỏ */
 .cards{gap:6px;background:none;border:0;border-radius:0;overflow:visible}
 .card{--tone:#6246c4;background:color-mix(in srgb,var(--tone) 9%,var(--surface));border:1px solid color-mix(in srgb,var(--tone) 24%,var(--surface));border-radius:var(--r-lg)}
@@ -901,22 +903,42 @@ function gotoQT(ma){if(!D.matsBy[ma])return;
   S.maClear=false;S.ma=ma;S.qtf='all';S.vtq='';location.hash='#quyettoan';if(S.route==='quyettoan')render()}
 
 /* ================= Kiểm tra quyết toán 2 cấp: team kiểm tra -> quản lý duyệt ================= */
-var KT={chua:['Chưa kiểm tra','p-none'],cho:['Chờ duyệt','p-wait'],tra:['Trả lại','p-bad'],lai:['Cần kiểm tra lại','p-thieu'],xong:['Đã duyệt','p-good']};
+var KT={chua:['Chưa kiểm tra','p-none'],mot:['Đã kiểm 1/2','p-wait'],cho:['Đã kiểm đủ','p-good'],tra:['Trả lại','p-bad'],lai:['Cần kiểm tra lại','p-thieu'],xong:['Đã duyệt','p-done']};
+/* 2 phần kiểm tra: mỗi kho một người phụ trách; lệch quá NGUONG_KT phải có ghi chú */
+var KHO_KT={nl:'Nguyên liệu',pl:'Phụ liệu'},KHO_TAT={nl:'NL',pl:'PL'},NGUONG_KT=0.03;
 /* "dấu số liệu": đổi doanh số, số xuất hoặc định mức thì dấu đổi -> mã phải kiểm tra lại */
-function ktDau(o){
-  var t=(D.matsBy[o.ma]||[]).map(function(m){var sl=slSo(D.notes[slKey(m)]);return m.vt+'|'+Math.round((m.xuat||0)*100)+'|'+(m.dmv?Math.round(m.dmv*10000):'')+(sl!=null?'|'+sl:'')}).sort().join(';')+'#'+(o.ds==null?'':o.ds);
+function ktMats(o,k){var a=D.matsBy[o.ma]||[];return k?a.filter(function(m){return khoVT(m.vt)===KHO_KT[k]}):a}
+/* không truyền k: dấu cả mã (dùng cho Duyệt); k = nl|pl: dấu riêng từng kho */
+function ktDau(o,k){
+  var t=ktMats(o,k).map(function(m){var sl=slSo(D.notes[slKey(m)]);return m.vt+'|'+Math.round((m.xuat||0)*100)+'|'+(m.dmv?Math.round(m.dmv*10000):'')+(sl!=null?'|'+sl:'')}).sort().join(';')+'#'+(o.ds==null?'':o.ds);
+  if(k){var hh=hhSo(D.notes[hhKey(o.ma)]);if(hh!=null)t+='%'+hh}
   var h=5381;for(var i=0;i<t.length;i++)h=((h*33)^t.charCodeAt(i))>>>0;return 'd'+h.toString(36)}
 function ktInfo(o){
-  var r=(D.kiemtra&&D.kiemtra.ma[o.ma])||{},c=r.cuoi,st='chua';
-  if(c&&c.a==='tra')st='tra';
-  else if(c&&(c.a==='kiem'||c.a==='duyet'))st=c.dau!==ktDau(o)?'lai':(c.a==='kiem'?'cho':'xong');
-  return {st:st,kiem:r.kiem||null,cuoi:c||null}}
+  var r=(D.kiemtra&&D.kiemtra.ma[o.ma])||{},full=ktDau(o),p={};
+  ['nl','pl'].forEach(function(k){
+    var e=r[k]||null,st=!ktMats(o,k).length?'na':(!e?'chua':(e.dau===ktDau(o,k)||e.dau===full?'ok':'doi'));
+    p[k]={st:st,e:e}});
+  var co=['nl','pl'].filter(function(k){return p[k].st!=='na'}),xong=co.filter(function(k){return p[k].st==='ok'}).length,st;
+  if(r.tra)st='tra';
+  else if(r.duyet&&r.duyet.dau===full)st='xong';
+  else if(r.duyet||co.some(function(k){return p[k].st==='doi'}))st='lai';
+  else if(co.length&&xong===co.length)st='cho';
+  else st=xong?'mot':'chua';
+  return {st:st,nl:p.nl,pl:p.pl,duyet:r.duyet||null,tra:r.tra||null,cuoi:r.cuoi||null}}
 function ktQuyen(){return (D.kiemtra&&D.kiemtra.quyen)||{}}
 function ktPill(st){return '<span class="pill '+KT[st][1]+'">'+KT[st][0]+'</span>'}
 /* cần kiểm tra: mọi mã Chờ quyết toán + mã Đã quyết toán xuất hàng từ tháng hiện tại trở đi */
 function ktBase(){return D.orders.filter(function(o){return inP(o)&&status(o)!=='run'})}
-/* dòng lệch quá ±1% mà chưa lưu ghi chú */
-function ktThieuGhiChu(o){return (D.matsBy[o.ma]||[]).filter(function(m){var r=calcMat(m,o);return r.tag==='ok'&&Math.abs(r.pct)>0.01&&!D.notes[vtKey(m)]})}
+/* lý do chưa xác nhận được phần kho k: còn dòng chưa có ĐM, hoặc lệch quá 3% mà chưa lưu ghi chú */
+function ktVuong(o,k){
+  var thieu=[],nodm=[];
+  ktMats(o,k).forEach(function(m){var r=calcMat(m,o);
+    if(r.tag!=='ok')nodm.push(m.vt);
+    else if(Math.abs(r.pct)>NGUONG_KT+1e-9&&!D.notes[vtKey(m)])thieu.push(m.vt)});
+  var ke=function(a){return a.slice(0,3).join(', ')+(a.length>3?'…':'')};
+  if(nodm.length)return 'Còn '+nodm.length+' dòng '+KHO_KT[k]+' chưa có ĐM hoặc chưa tính được % lệch: '+ke(nodm);
+  if(thieu.length)return 'Còn '+thieu.length+' dòng '+KHO_KT[k]+' lệch quá ±3% chưa có ghi chú: '+ke(thieu);
+  return ''}
 function ktBadge(){
   var e=document.querySelector('[data-r="kiemtra"] .cnt');if(!e)return;
   if(!D.kiemtra){e.textContent='';e.className='cnt';return}
@@ -939,33 +961,34 @@ function ktGui(items,xong){
 function ktBar(o){
   var b=$('ktBar');if(!b)return;
   if(!o||!D.kiemtra||(status(o)==='run'&&!ktInfo(o).cuoi)){b.hidden=true;b.innerHTML='';return}
-  var i=ktInfo(o),q=ktQuyen(),st=i.st,k=i.kiem,c=i.cuoi;
-  var btn=function(a,t,pri){return '<button type="button" class="btn'+(pri?' primary':'')+'" data-kt="'+a+'">'+t+'</button>'};
-  var ai=[];
-  if(k&&st!=='chua')ai.push('Kiểm tra: <b>'+esc(k.ten)+'</b> · '+esc(k.luc));
-  if(st==='xong')ai.push('Duyệt: <b>'+esc(c.ten)+'</b> · '+esc(c.luc));
-  if(st==='tra')ai.push('<b>'+esc(c.ten)+'</b> trả lại '+esc(c.luc)+': <span class="am">'+esc(c.lydo)+'</span>');
-  if(st==='lai')ai.push('Số liệu đã đổi sau khi xác nhận');
-  var nut='';
-  if(q.kt&&(st==='chua'||st==='tra'||st==='lai'))nut+=btn('kiem','✓ Đã kiểm tra',1);
-  if(q.duyet&&st==='cho')nut+=btn('duyet','Duyệt',1);
-  if(q.duyet&&(st==='cho'||st==='xong'))nut+=btn('tra','Trả lại');
-  if(st==='cho'&&k&&(q.duyet||q.kt))nut+=btn('bo','Bỏ xác nhận');
-  /* mã chưa làm gì: chỉ cần nút xác nhận, không hiện thêm nhãn "Chưa kiểm tra" */
+  var i=ktInfo(o),q=ktQuyen(),st=i.st;
+  var btn=function(a,t,pri,k){return '<button type="button" class="btn'+(pri?' primary':'')+'" data-kt="'+a+'"'+(k?' data-k="'+k+'"':'')+'>'+t+'</button>'};
+  var ai=[],nut='';
+  ['nl','pl'].forEach(function(k){
+    var p=i[k];if(p.st==='na')return;
+    if(p.st==='ok')ai.push('<span title="'+KHO_KT[k]+' · '+esc(p.e.luc)+'">'+KHO_TAT[k]+' ✓ <b>'+esc(p.e.ten)+'</b></span>');
+    else if(st!=='xong'&&(st!=='chua'||q[k]))ai.push(KHO_TAT[k]+': '+(p.st==='doi'?'<span class="am">số đã đổi</span>':'chưa kiểm'));
+    if(q[k]&&st!=='xong'&&p.st!=='ok')nut+=btn('kiem','✓ Đã kiểm '+KHO_KT[k],1,k);
+    if(p.st==='ok'&&st!=='xong'&&(q.duyet||(q[k]&&p.e.tk===q.tk)))nut+=btn('bo','Bỏ xác nhận'+(q.duyet?' '+KHO_TAT[k]:''),0,k)});
+  if(st==='xong')ai.push('Duyệt: <b>'+esc(i.duyet.ten)+'</b> · '+esc(i.duyet.luc)+(i.duyet.lydo?' ('+esc(i.duyet.lydo.toLowerCase())+')':''));
+  if(st==='tra')ai.push('<b>'+esc(i.tra.ten)+'</b> trả lại '+esc(i.tra.luc)+': <span class="am">'+esc(i.tra.lydo)+'</span>');
+  if(q.duyet&&st!=='xong'&&(q.admin||st==='cho'))nut+=btn('duyet',st==='cho'?'Duyệt':'Duyệt thẳng',st==='cho');
+  if(q.duyet&&(st==='mot'||st==='cho'||st==='xong'))nut+=btn('tra','Trả lại');
   b.hidden=st==='chua'&&!nut;
   b.innerHTML=(st==='chua'?'':ktPill(st))+'<span class="ktai">'+ai.join(' &nbsp;·&nbsp; ')+'</span><span class="ktnut">'+
     (S.ktTra===o.ma?'<input type="text" id="ktLydo" maxlength="500" placeholder="Lý do trả lại (bắt buộc)" aria-label="Lý do trả lại">'+btn('gui','Gửi trả lại',1)+btn('huy','Hủy'):nut)+'</span>';
   b.querySelectorAll('[data-kt]').forEach(function(e){e.onclick=function(){
-    var a=e.dataset.kt,dau=ktDau(o);
+    var a=e.dataset.kt,k=e.dataset.k,dau=ktDau(o,k);
     if(a==='tra'){S.ktTra=o.ma;ktBar(o);$('ktLydo').focus();return}
     if(a==='huy'){S.ktTra=null;ktBar(o);return}
     if(a==='gui'){var l=$('ktLydo').value.trim();if(!l){toast('Nhập lý do trả lại.',true);$('ktLydo').focus();return}ktGui([{kt:'tra',ma:o.ma,dau:dau,lydo:l}],'Đã trả lại mã '+o.ma+'.');return}
-    if(a==='kiem'){
+    if(a==='kiem'||a==='duyet'){
       if(Object.keys(S.noteEdit).length||Object.keys(S.ttEdit).length){toast('Còn ghi chú hoặc ĐM QT chưa lưu. Lưu trước rồi xác nhận.',true);return}
-      var thieu=ktThieuGhiChu(o);
-      if(thieu.length){toast('Còn '+thieu.length+' dòng lệch quá ±1% chưa có ghi chú: '+thieu.slice(0,3).map(function(m){return m.vt}).join(', ')+(thieu.length>3?'…':''),true);return}
     }
-    ktGui([{kt:a,ma:o.ma,dau:dau}],{kiem:'Đã xác nhận kiểm tra, chờ duyệt.',duyet:'Đã duyệt mã '+o.ma+'.',bo:'Đã bỏ xác nhận.'}[a])}})}
+    if(a==='kiem'){var v=ktVuong(o,k);if(v){toast(v,true);return}}
+    var thang=a==='duyet'&&st!=='cho';
+    if(thang&&!window.confirm('Mã '+o.ma+' chưa đủ xác nhận kiểm tra. Vẫn duyệt thẳng?'))return;
+    ktGui([{kt:a,ma:o.ma,dau:dau,kho:k,thang:thang}],{kiem:'Đã xác nhận kiểm '+(KHO_KT[k]||'')+'.',duyet:'Đã duyệt mã '+o.ma+'.',bo:'Đã bỏ xác nhận.'}[a])}})}
 /* tab Tiến độ kiểm tra */
 function viewKT(){
   if(!D.kiemtra){$('view').innerHTML='<div class="panel empty">Máy chủ chưa cài phần kiểm tra. Thêm file KiemTra.gs và 2 dòng trong Code.gs, rồi triển khai phiên bản mới.</div>';return}
@@ -974,27 +997,35 @@ function viewKT(){
   bindFilter(ktParts,ktParts);ktParts()}
 function ktParts(){
   var q=ktQuyen(),all=ktBase().map(function(o){return {o:o,i:ktInfo(o)}});
-  var c={all:all.length,chua:0,cho:0,tra:0,lai:0,xong:0};all.forEach(function(r){c[r.i.st]++});
+  var c={all:all.length,chua:0,mot:0,cho:0,tra:0,lai:0,xong:0};all.forEach(function(r){c[r.i.st]++});
   var pc=function(n){return n?fmtd(n/c.all*100,1)+'% số mã':''};
-  $('ktCards').innerHTML=card('Cần kiểm tra',fmt(c.all),S.py==='from'?'mọi mã chờ QT + đã QT từ T'+(+today.slice(5,7))+'/'+today.slice(0,4):'chờ + đã quyết toán')+card('Chưa kiểm tra',fz(c.chua),pc(c.chua))+card('Chờ duyệt',fz(c.cho),pc(c.cho))+
-    card('Trả lại / Kiểm lại',canhDD(c.tra+c.lai,fz(c.tra+c.lai)),'')+card('Đã duyệt',fz(c.xong),'')+card('Hoàn thành',c.all?(c.xong?fmtd(c.xong/c.all*100,1):'0')+'%':'–',c.all?'đã kiểm tra '+(c.cho+c.xong?fmtd((c.cho+c.xong)/c.all*100,1):'0')+'%':'');
-  $('ktSeg').innerHTML=segHtml('data-ktf',S.ktf,['all','chua','cho','tra','lai','xong'].map(function(k){return [k,(k==='all'?'Tất cả':KT[k][0])+' ('+c[k]+')']}));
+  $('ktCards').innerHTML=card('Cần kiểm tra',fmt(c.all),S.py==='from'?'mọi mã chờ QT + đã QT từ T'+(+today.slice(5,7))+'/'+today.slice(0,4):'chờ + đã quyết toán')+card('Chưa kiểm tra',fz(c.chua),pc(c.chua))+card('Đã kiểm 1/2',fz(c.mot),pc(c.mot))+card('Đã kiểm đủ',fz(c.cho),pc(c.cho))+
+    card('Trả lại / Kiểm lại',canhDD(c.tra+c.lai,fz(c.tra+c.lai)),'')+card('Đã duyệt',fz(c.xong),'')+card('Hoàn thành',c.all?(c.cho+c.xong?fmtd((c.cho+c.xong)/c.all*100,1):'0')+'%':'–',c.all?'đã duyệt '+(c.xong?fmtd(c.xong/c.all*100,1):'0')+'%':'');
+  $('ktSeg').innerHTML=segHtml('data-ktf',S.ktf,['all','chua','mot','cho','tra','lai','xong'].map(function(k){return [k,(k==='all'?'Tất cả':KT[k][0])+' ('+c[k]+')']}));
   var rows=all.filter(function(r){return (S.ktf==='all'||r.i.st===S.ktf)&&matchQ(r.o.ma)}).sort(function(a,b){return String(a.o.xuat||'9999').localeCompare(String(b.o.xuat||'9999'))||a.o.ma.localeCompare(b.o.ma,'vi',{numeric:true})});
-  var chon=rows.filter(function(r){return r.i.st==='cho'});
+  /* admin tích được mọi mã chưa duyệt; người duyệt khác chỉ tích mã đã kiểm đủ */
+  var duocChon=function(r){return q.admin?r.i.st!=='xong':r.i.st==='cho'};
+  var chon=rows.filter(duocChon),du=chon.filter(function(r){return r.i.st==='cho'});
+  var cotKho=function(k){return function(r){var p=r.i[k];
+    return p.st==='ok'?'<span title="'+esc(p.e.luc)+'">✓ '+esc(p.e.ten)+'</span>':(p.st==='doi'?'<span class="am">Kiểm lại</span>':(p.st==='na'?'–':'Chưa'))}};
   Object.keys(S.ktChon).forEach(function(ma){if(!chon.some(function(r){return r.o.ma===ma}))delete S.ktChon[ma]});
   var C=function(h,f,num){return {h:h,f:f,num:num}};
   var cols=[C('Mã hàng',function(r){return '<span class="xbtn">'+mh(r.o.ma)+'</span>'}),C('Khách hàng',function(r){return khName(r.o.kh)}),C('Ngày xuất hàng',function(r){return fd(r.o.xuat)}),C('Trạng thái',function(r){return pill(status(r.o))}),
     C('Dòng lệch ±1%',function(r){var s=qtStat(r.o);return fz(s.over+s.under)},1),C('Kết quả',function(r){return ktPill(r.i.st)}),
-    C('Người kiểm tra',function(r){return r.i.kiem?esc(r.i.kiem.ten):'–'}),C('Lúc kiểm tra',function(r){return r.i.kiem?esc(r.i.kiem.luc):'–'}),
-    C('Người duyệt',function(r){return r.i.st==='xong'?esc(r.i.cuoi.ten):'–'}),C('Lý do trả lại',function(r){return r.i.st==='tra'?esc(r.i.cuoi.lydo):'–'})];
-  if(q.duyet)cols.push(C('Chọn',function(r){return r.i.st==='cho'?'<input type="checkbox" data-chon="'+esc(r.o.ma)+'"'+(S.ktChon[r.o.ma]?' checked':'')+' aria-label="Chọn mã '+esc(r.o.ma)+'">':''}));
+    C('Nguyên liệu',cotKho('nl')),C('Phụ liệu',cotKho('pl')),
+    C('Người duyệt',function(r){return r.i.st==='xong'?esc(r.i.duyet.ten)+(r.i.duyet.lydo?' (duyệt thẳng)':''):'–'}),C('Lý do trả lại',function(r){return r.i.st==='tra'?esc(r.i.tra.lydo):'–'})];
+  if(q.duyet)cols.push(C('Chọn',function(r){return duocChon(r)?'<input type="checkbox" data-chon="'+esc(r.o.ma)+'"'+(S.ktChon[r.o.ma]?' checked':'')+' aria-label="Chọn mã '+esc(r.o.ma)+'">':''}));
   $('ktTable').innerHTML=table(cols,rows,{empty:'Không có mã hàng nào.'});
   var nut=function(){
     var n=Object.keys(S.ktChon).length;
-    $('ktAct').innerHTML=q.duyet&&chon.length?'<button type="button" class="btn" id="ktHet">'+(n===chon.length?'Bỏ chọn':'Chọn tất cả chờ duyệt')+'</button><button type="button" class="btn primary" data-kt="duyet" id="ktDuyet"'+(n?'':' disabled')+'>Duyệt '+n+' mã</button>':'';
-    if(!$('ktHet'))return;
-    $('ktHet').onclick=function(){var het=Object.keys(S.ktChon).length===chon.length;S.ktChon={};if(!het)chon.forEach(function(r){S.ktChon[r.o.ma]=1});ktParts()};
-    $('ktDuyet').onclick=function(){ktGui(chon.filter(function(r){return S.ktChon[r.o.ma]}).map(function(r){return {kt:'duyet',ma:r.o.ma,dau:ktDau(r.o)}}),'Đã duyệt.')}};
+    var daDu=n===du.length&&du.every(function(r){return S.ktChon[r.o.ma]});
+    $('ktAct').innerHTML=q.duyet&&chon.length?(du.length?'<button type="button" class="btn" id="ktHet">'+(daDu?'Bỏ chọn':'Chọn tất cả đã kiểm đủ')+'</button>':'')+'<button type="button" class="btn primary" data-kt="duyet" id="ktDuyet"'+(n?'':' disabled')+'>Duyệt '+n+' mã</button>':'';
+    if(!$('ktDuyet'))return;
+    if($('ktHet'))$('ktHet').onclick=function(){S.ktChon={};if(!daDu)du.forEach(function(r){S.ktChon[r.o.ma]=1});ktParts();};
+    $('ktDuyet').onclick=function(){
+      var ds=chon.filter(function(r){return S.ktChon[r.o.ma]}),thang=ds.filter(function(r){return r.i.st!=='cho'}).length;
+      if(thang&&!window.confirm('Có '+thang+' mã chưa đủ xác nhận kiểm tra. Vẫn duyệt thẳng?'))return;
+      ktGui(ds.map(function(r){return {kt:'duyet',ma:r.o.ma,dau:ktDau(r.o),thang:r.i.st!=='cho'}}),'Đã duyệt '+ds.length+' mã.')}};
   nut();
   document.querySelectorAll('#ktTable input[data-chon]').forEach(function(e){e.onclick=function(x){x.stopPropagation()};e.onchange=function(){if(e.checked)S.ktChon[e.dataset.chon]=1;else delete S.ktChon[e.dataset.chon];nut()}});
   document.querySelectorAll('#ktTable tr.click').forEach(function(r){if(D.matsBy[r.dataset.ma])openRow(r,function(){gotoQT(r.dataset.ma)})});
