@@ -963,19 +963,24 @@ function ktBar(o){
   if(!o||!D.kiemtra||(status(o)==='run'&&!ktInfo(o).cuoi)){b.hidden=true;b.innerHTML='';return}
   var i=ktInfo(o),q=ktQuyen(),st=i.st;
   var btn=function(a,t,pri,k){return '<button type="button" class="btn'+(pri?' primary':'')+'" data-kt="'+a+'"'+(k?' data-k="'+k+'"':'')+'>'+t+'</button>'};
-  var ai=[],nut='';
+  /* nút trạng thái: cam = đang chờ, xanh mờ = đã xong */
+  var tt=function(t,xong,a,k,goi,khoa){return '<button type="button" class="btn ktt '+(xong?'xong':'cho')+'" title="'+esc(goi)+'"'+(khoa?' disabled':' data-kt="'+a+'"')+(k?' data-k="'+k+'"':'')+'>'+(xong?'✓ ':'')+t+'</button>'};
+  var nut='';
   ['nl','pl'].forEach(function(k){
     var p=i[k];if(p.st==='na')return;
-    if(p.st==='ok')ai.push('<span title="'+KHO_KT[k]+' · '+esc(p.e.luc)+'">'+KHO_TAT[k]+' ✓ <b>'+esc(p.e.ten)+'</b></span>');
-    else if(st!=='xong'&&(st!=='chua'||q[k]))ai.push(KHO_TAT[k]+': '+(p.st==='doi'?'<span class="am">số đã đổi</span>':'chưa kiểm'));
-    if(q[k]&&st!=='xong'&&p.st!=='ok')nut+=btn('kiem','✓ Đã kiểm '+KHO_KT[k],1,k);
-    if(p.st==='ok'&&st!=='xong'&&(q.duyet||(q[k]&&p.e.tk===q.tk)))nut+=btn('bo','Bỏ xác nhận'+(q.duyet?' '+KHO_TAT[k]:''),0,k)});
-  if(st==='xong')ai.push('Duyệt: <b>'+esc(i.duyet.ten)+'</b> · '+esc(i.duyet.luc)+(i.duyet.lydo?' ('+esc(i.duyet.lydo.toLowerCase())+')':''));
-  if(st==='tra')ai.push('<b>'+esc(i.tra.ten)+'</b> trả lại '+esc(i.tra.luc)+': <span class="am">'+esc(i.tra.lydo)+'</span>');
-  if(q.duyet&&st!=='xong'&&(q.admin||st==='cho'))nut+=btn('duyet',st==='cho'?'Duyệt':'Duyệt thẳng',st==='cho');
+    if(p.st==='ok'){
+      var go=st!=='xong'&&(q.duyet||(q[k]&&p.e.tk===q.tk));
+      nut+=tt(KHO_KT[k],1,'bo',k,p.e.ten+' đã kiểm '+p.e.luc+(go?'. Bấm để bỏ xác nhận':''),!go);
+    }else{
+      var duoc=q[k]&&st!=='xong';
+      nut+=tt(KHO_KT[k],st==='xong',"kiem",k,st==='xong'?'Đã phê duyệt':(p.st==='doi'?'Số liệu đã đổi, cần kiểm lại':'Chờ kiểm tra')+(duoc?'. Bấm để xác nhận':''),!duoc);
+    }});
+  if(st==='xong')nut+=tt('Phê duyệt',1,'',null,i.duyet.ten+' đã duyệt '+i.duyet.luc+(i.duyet.lydo?' (duyệt thẳng)':''),1);
+  else if(q.duyet&&(q.admin||st==='cho'))nut+=tt('Phê duyệt',0,'duyet',null,st==='cho'?'Chờ phê duyệt':'Phê duyệt khi chưa đủ xác nhận kiểm tra',0);
   if(q.duyet&&(st==='mot'||st==='cho'||st==='xong'))nut+=btn('tra','Trả lại');
-  b.hidden=st==='chua'&&!nut;
-  b.innerHTML=(st==='chua'?'':ktPill(st))+'<span class="ktai">'+ai.join(' &nbsp;·&nbsp; ')+'</span><span class="ktnut">'+
+  var ghi=st==='tra'?'<b>'+esc(i.tra.ten)+'</b> trả lại: <span class="am">'+esc(i.tra.lydo)+'</span>':'';
+  b.hidden=!nut&&!ghi&&st!=='lai';
+  b.innerHTML=(st==='tra'||st==='lai'?ktPill(st):'')+(ghi?'<span class="ktai">'+ghi+'</span>':'')+'<span class="ktnut">'+
     (S.ktTra===o.ma?'<input type="text" id="ktLydo" maxlength="500" placeholder="Lý do trả lại (bắt buộc)" aria-label="Lý do trả lại">'+btn('gui','Gửi trả lại',1)+btn('huy','Hủy'):nut)+'</span>';
   b.querySelectorAll('[data-kt]').forEach(function(e){e.onclick=function(){
     var a=e.dataset.kt,k=e.dataset.k,dau=ktDau(o,k);
@@ -986,8 +991,9 @@ function ktBar(o){
       if(Object.keys(S.noteEdit).length||Object.keys(S.ttEdit).length){toast('Còn ghi chú hoặc ĐM QT chưa lưu. Lưu trước rồi xác nhận.',true);return}
     }
     if(a==='kiem'){var v=ktVuong(o,k);if(v){toast(v,true);return}}
+    if(a==='bo'&&!window.confirm('Bỏ xác nhận '+KHO_KT[k]+' của mã '+o.ma+'?'))return;
     var thang=a==='duyet'&&st!=='cho';
-    if(thang&&!window.confirm('Mã '+o.ma+' chưa đủ xác nhận kiểm tra. Vẫn duyệt thẳng?'))return;
+    if(thang&&!window.confirm('Mã '+o.ma+' chưa đủ xác nhận kiểm tra. Vẫn phê duyệt?'))return;
     ktGui([{kt:a,ma:o.ma,dau:dau,kho:k,thang:thang}],{kiem:'Đã xác nhận kiểm '+(KHO_KT[k]||'')+'.',duyet:'Đã duyệt mã '+o.ma+'.',bo:'Đã bỏ xác nhận.'}[a])}})}
 /* tab Tiến độ kiểm tra */
 function viewKT(){
@@ -1007,8 +1013,9 @@ function ktParts(){
   var duocChon=function(r){return q.admin?r.i.st!=='xong':r.i.st==='cho'};
   var chon=rows.filter(duocChon),du=chon.filter(function(r){return r.i.st==='cho'});
   var cotKho=function(k){return function(r){var p=r.i[k];
-    return p.st==='ok'?'<span title="'+esc(p.e.luc)+'">✓ '+esc(p.e.ten)+'</span>':(p.st==='doi'?'<span class="am">Kiểm lại</span>':(p.st==='na'?'–':'Chưa'))}};
-  Object.keys(S.ktChon).forEach(function(ma){if(!chon.some(function(r){return r.o.ma===ma}))delete S.ktChon[ma]});
+    if(p.st==='ok')return '<span class="kttick" title="'+esc(p.e.ten+' · '+p.e.luc)+'">✓</span>';
+    if(p.st==='na')return '<span class="kttick mo" title="Không có vật tư '+KHO_KT[k]+'">✓</span>';
+    return p.st==='doi'?'<span class="am" title="Số liệu đã đổi, cần kiểm lại">-</span>':'-'}};
   var C=function(h,f,num){return {h:h,f:f,num:num}};
   var cols=[C('Mã hàng',function(r){return '<span class="xbtn">'+mh(r.o.ma)+'</span>'}),C('Khách hàng',function(r){return khName(r.o.kh)}),C('Ngày xuất hàng',function(r){return fd(r.o.xuat)}),C('Trạng thái',function(r){return pill(status(r.o))}),
     C('Dòng lệch ±1%',function(r){var s=qtStat(r.o);return fz(s.over+s.under)},1),C('Kết quả',function(r){return ktPill(r.i.st)}),
@@ -1019,12 +1026,12 @@ function ktParts(){
   var nut=function(){
     var n=Object.keys(S.ktChon).length;
     var daDu=n===du.length&&du.every(function(r){return S.ktChon[r.o.ma]});
-    $('ktAct').innerHTML=q.duyet&&chon.length?(du.length?'<button type="button" class="btn" id="ktHet">'+(daDu?'Bỏ chọn':'Chọn tất cả đã kiểm đủ')+'</button>':'')+'<button type="button" class="btn primary" data-kt="duyet" id="ktDuyet"'+(n?'':' disabled')+'>Duyệt '+n+' mã</button>':'';
+    $('ktAct').innerHTML=q.duyet&&chon.length?(du.length?'<button type="button" class="btn" id="ktHet">'+(daDu?'Bỏ chọn':'Chọn tất cả đã kiểm đủ')+'</button>':'')+'<button type="button" class="btn primary" data-kt="duyet" id="ktDuyet"'+(n?'':' disabled')+'>Duyệt id="ktDuyet"'+(n?'':' disabled')+'>Phê duyệt '+n+' mã</button>':'';
     if(!$('ktDuyet'))return;
     if($('ktHet'))$('ktHet').onclick=function(){S.ktChon={};if(!daDu)du.forEach(function(r){S.ktChon[r.o.ma]=1});ktParts();};
     $('ktDuyet').onclick=function(){
       var ds=chon.filter(function(r){return S.ktChon[r.o.ma]}),thang=ds.filter(function(r){return r.i.st!=='cho'}).length;
-      if(thang&&!window.confirm('Có '+thang+' mã chưa đủ xác nhận kiểm tra. Vẫn duyệt thẳng?'))return;
+      if(thang&&!window.confirm('Có '+thang+' mã chưa đủ xác nhận kiểm tra. Vẫn phê duyệt?'))return;
       ktGui(ds.map(function(r){return {kt:'duyet',ma:r.o.ma,dau:ktDau(r.o),thang:r.i.st!=='cho'}}),'Đã duyệt '+ds.length+' mã.')}};
   nut();
   document.querySelectorAll('#ktTable input[data-chon]').forEach(function(e){e.onclick=function(x){x.stopPropagation()};e.onchange=function(){if(e.checked)S.ktChon[e.dataset.chon]=1;else delete S.ktChon[e.dataset.chon];nut()}});
@@ -1037,8 +1044,9 @@ function viewQT(){
   $('view').innerHTML=
    '<div class="panel picker"><label class="cmb"><div class="combo"><input id="cb" aria-label="Mã hàng" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="cbl" placeholder="Gõ mã hàng hoặc khách hàng…"><div class="list" id="cbl" role="listbox" hidden></div></div></label>'+
    '<label><input type="search" aria-label="Tên vật tư" id="vtQ" value="'+esc(S.vtq)+'" placeholder="Lọc tên vật tư"></label>'+
+   '<span class="hhbox" id="hhBox" hidden><span>TIÊU HAO %</span><input type="text" inputmode="decimal" id="hh" class="slvt hhin" autocomplete="off" title="Cộng thêm vào Nhu cầu của mọi vật tư trong mã hàng này. Để trống thì không cộng." aria-label="Tiêu hao (%)"></span>'+
    '<div class="khofg" role="group" aria-label="Kho"><div id="khoSeg"></div></div>'+
-   '<div id="qtSeg"></div>'+noteBar().replace('<button','<span class="hhbox" id="hhBox" hidden><span>TIÊU HAO %</span><input type="text" inputmode="decimal" id="hh" class="slvt hhin" autocomplete="off" title="Cộng thêm vào Nhu cầu của mọi vật tư trong mã hàng này. Để trống thì không cộng." aria-label="Tiêu hao (%)"></span><button type="button" class="btn primary" id="ttSave" hidden></button><button').replace('</button></div>','</button><div id="ktBar" hidden></div></div>')+'</div>'+
+   '<div id="qtSeg"></div>'+noteBar().replace('<button','<button type="button" class="btn primary" id="ttSave" hidden></button><button').replace('</button></div>','</button><div id="ktBar" hidden></div></div>')+'</div>'+
    '<div class="cards" id="qtSum"></div><div class="panel sec" id="qtBody"></div>'+
    '<div class="duoi"><details class="panel how"><summary>Cách quyết toán đang áp dụng (bản phác thảo)</summary><ul>'+
    '<li><b>Thực xuất</b> = Xuất sản xuất + Xuất A12-H11 − Nhập lại sau sản xuất, gộp theo <b>mã hàng + tên vật tư</b>. Định mức lấy từ sheet DataDM, nhiều định mức thì lấy <b>bình quân cộng</b>, kèm khoảng min–max.</li>'+
@@ -2209,4 +2217,22 @@ html body #view input.noteIn:disabled{pointer-events:none}
   new MutationObserver(function(){if(goc&&!goc.isConnected)dong()}).observe(view,{childList:true,subtree:true});
 })();
 </script>
+<style>
+html body #view .picker .hhbox{margin:0;flex:none}
+html body #view .picker input.hhin{background:var(--entry);border:1.5px solid #d3b255;border-radius:var(--r);width:64px}
+html body #view .picker input.hhin:focus{border-color:var(--accent)}
+html body #view .picker #ktBar .btn.ktt{min-width:96px;justify-content:center;font-weight:600;color:#fff}
+html body #view .picker #ktBar .btn.ktt.cho{background:#d97706;border-color:#d97706}
+html body #view .picker #ktBar .btn.ktt.xong{background:var(--accent);border-color:var(--accent);opacity:.5}
+html body #view .picker #ktBar .btn.ktt:disabled{cursor:default}
+html body #view .picker #ktBar .btn.ktt.cho:disabled{opacity:1}
+.kttick{color:var(--good);font-weight:700;font-size:15px}
+@media (max-width:900px){
+  html body #view .picker #ktBar{width:100%}
+  html body #view .picker #ktBar .ktnut{width:100%;flex-wrap:nowrap;gap:6px}
+  html body #view .picker #ktBar .btn{flex:1 1 auto;min-width:0;padding:0 6px;white-space:nowrap;justify-content:center}
+  html body #view .picker #ktBar .btn[data-kt="tra"]{flex:0 0 auto;padding:0 10px}
+}
+.kttick.mo{opacity:.35}
+</style>
 </body></html>
