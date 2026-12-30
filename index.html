@@ -806,7 +806,7 @@ function viewTQ(){
   var base=fRows(true),c={all:base.length,run:0,wait:0,done:0,late:0};base.forEach(function(o){c[status(o)]++;if(qtMuon(o))c.late++});
   $('view').innerHTML=
    '<div class="panel filters"><div class="fg"><span class="ctl"><span class="lb">Khách hàng</span></span><select id="kh" aria-label="Khách hàng"><option value="all">Tất cả</option>'+khs.map(function(k){return '<option'+(S.kh===k?' selected':'')+'>'+esc(k)+'</option>'}).join('')+'</select></div>'+
-   '<div class="fg"><span class="ctl"><span class="lb">Tình trạng</span></span>'+segHtml('data-st',S.st,[['all','Tất cả ('+c.all+')'],['run','Đang sản xuất ('+c.run+')','t-run'],['wait','Chờ quyết toán ('+c.wait+')','t-wait'],['done','Đã quyết toán ('+c.done+')','t-done'],['late','QT muộn ('+c.late+')','t-late']])+'</div>'+
+   '<div class="fg"><span class="ctl"><span class="lb">Tình trạng</span></span>'+segHtml('data-st',S.st,[['all','Tất cả ('+c.all+')'],['run','Đang sản xuất ('+c.run+')','t-run'],['wait','Chờ quyết toán ('+c.wait+')','t-wait'],['done','Đã quyết toán ('+c.done+')','t-done'],['late','Quyết toán muộn ('+c.late+')','t-late']])+'</div>'+
    fHtml()+'</div>'+
    '<div class="cards" id="tqCards"></div>'+
    '<div class="panel sec" id="tqTable"></div>'+
@@ -881,7 +881,7 @@ function tableTQ(rows){
       var a=g[k],c={run:0,wait:0,done:0},tre=a.filter(qtMuon).length;a.forEach(function(o){c[status(o)]++});
       var f=function(x){return sum(a,function(o){return o[x]})};
       return {ma:'',kh:k,n:a.length,c:c,tre:tre,kehoach:f('kehoach'),ds:f('ds'),chuaSX:f('chuaSX'),nhap:f('nhap'),chuaNhap:f('chuaNhap'),xuattp:f('xuattp'),ton:f('ton')}});
-    cols=[{h:'Khách hàng',f:function(r){return khName(r.kh)}},{h:'Số mã hàng',num:1,f:function(r){return r.n}},{h:'Đang SX / Chờ QT / Đã QT',f:function(r){return '<span class="pill p-run">'+fz(r.c.run)+'</span> <span class="pill p-wait">'+fz(r.c.wait)+'</span> <span class="pill p-done">'+fz(r.c.done)+'</span>'}},{h:'QT muộn',num:1,f:function(r){return r.tre?'<span class="am">'+r.tre+'</span>':'–'}}].concat(nums);
+    cols=[{h:'Khách hàng',f:function(r){return khName(r.kh)}},{h:'Số mã hàng',num:1,f:function(r){return r.n}},{h:'Đang SX / Chờ QT / Đã QT',f:function(r){return '<span class="pill p-run">'+fz(r.c.run)+'</span> <span class="pill p-wait">'+fz(r.c.wait)+'</span> <span class="pill p-done">'+fz(r.c.done)+'</span>'}},{h:'Quyết toán muộn',num:1,f:function(r){return r.tre?'<span class="am">'+r.tre+'</span>':'–'}}].concat(nums);
   }
   $('tqTable').innerHTML='<div class="sec-h">'+th+'</div>'+table(cols,data,{foot:foot,empty:'Không có mã hàng khớp bộ lọc.'});
   document.querySelectorAll('[data-grp]').forEach(function(b){b.onclick=function(){S.grp=b.dataset.grp;tableTQ(rows)}});
