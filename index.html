@@ -1364,7 +1364,7 @@ function bindNotes(root){
     saveNotes(items,function(res){
       S.noteErr=false;
       if(res&&res.demo){items.forEach(function(it){var k=it.t+'||'+it.ma+'||'+it.vt;if(it.note)D.notes[k]=it.note;else delete D.notes[k]});S.noteEdit={};S.noteMsg='Đã áp dụng tạm '+items.length+' ghi chú (bản xem thử, chưa ghi vào Google Sheet).';render()}
-      else{S.noteEdit={};S.noteMsg='Đã lưu '+((res&&res.saved)||items.length)+' mục vào Google Sheet.';load()}
+      else{S.noteEdit={};S.noteMsg='Đã lưu '+((res&&res.saved)||items.length)+' mục';load()}
     },function(e){S.noteErr=true;S.noteMsg='Lưu không được: '+(e&&e.message?e.message:e);render()})}
 }
 
@@ -1431,7 +1431,7 @@ function bindW6(){
     saveDm(items,function(res){
       S.dmEdit={};S.dmErr=false;
       if(res&&res.demo){items.forEach(applyDm);S.dmMsg='Đã áp dụng tạm '+items.length+' định mức (bản xem thử, chưa ghi vào Google Sheet).';render()}
-      else{S.dmMsg='Đã lưu '+((res&&res.saved)||items.length)+' định mức vào Google Sheet.';load()}
+      else{S.dmMsg='Đã lưu '+((res&&res.saved)||items.length)+' định mức';load()}
     },function(e){S.dmErr=true;S.dmMsg='Lưu không được: '+(e&&e.message?e.message:e);viewCB()})}
 }
 function applyDm(it){
