@@ -1026,7 +1026,7 @@ function ktParts(){
   var nut=function(){
     var n=Object.keys(S.ktChon).length;
     var daDu=n===du.length&&du.every(function(r){return S.ktChon[r.o.ma]});
-    $('ktAct').innerHTML=q.duyet&&chon.length?(du.length?'<button type="button" class="btn" id="ktHet">'+(daDu?'Bỏ chọn':'Chọn tất cả đã kiểm đủ')+'</button>':'')+'<button type="button" class="btn primary" data-kt="duyet" id="ktDuyet"'+(n?'':' disabled')+'>Duyệt id="ktDuyet"'+(n?'':' disabled')+'>Phê duyệt '+n+' mã</button>':'';
+    $('ktAct').innerHTML=q.duyet&&chon.length?(du.length?'<button type="button" class="btn" id="ktHet">'+(daDu?'Bỏ chọn':'Chọn tất cả đã kiểm đủ')+'</button>':'')+'<button type="button" class="btn primary" data-kt="duyet" id="ktDuyet"'+(n?'':' disabled')+'>Phê duyệt '+n+' mã</button>':'';
     if(!$('ktDuyet'))return;
     if($('ktHet'))$('ktHet').onclick=function(){S.ktChon={};if(!daDu)du.forEach(function(r){S.ktChon[r.o.ma]=1});ktParts();};
     $('ktDuyet').onclick=function(){
@@ -2023,7 +2023,7 @@ view.addEventListener('change',function(e){
   try{localStorage.setItem('qt_cols',JSON.stringify(hidden))}catch(x){}
   run()});
 var obs=new MutationObserver(run);
-var CAN={'Chọn':'can-giua','Tên vật tư':'can-trai','Vật tư':'can-trai','ĐVT':'can-trai','Trạng thái':'can-giua','Tình trạng':'can-giua','Kết quả':'can-giua','Ngày xuất hàng':'can-giua','Ngày quyết toán':'can-giua','Mã hàng':'can-trai','Khách hàng':'can-trai'};
+var CAN={'Nguyên liệu':'can-giua','Phụ liệu':'can-giua','Người duyệt':'can-giua','Lý do trả lại':'can-giua','Chọn':'can-giua','Tên vật tư':'can-trai','Vật tư':'can-trai','ĐVT':'can-trai','Trạng thái':'can-giua','Tình trạng':'can-giua','Kết quả':'can-giua','Ngày xuất hàng':'can-giua','Ngày quyết toán':'can-giua','Mã hàng':'can-trai','Khách hàng':'can-trai'};
 function canCot(t){
   var cls=heads(t).map(function(h){return CAN[colName(h)]});
   Array.prototype.forEach.call(t.rows,function(r){
