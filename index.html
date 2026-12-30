@@ -964,7 +964,7 @@ function ktBar(o){
   var i=ktInfo(o),q=ktQuyen(),st=i.st;
   var btn=function(a,t,pri,k){return '<button type="button" class="btn'+(pri?' primary':'')+'" data-kt="'+a+'"'+(k?' data-k="'+k+'"':'')+'>'+t+'</button>'};
   /* nút trạng thái: cam = đang chờ, xanh mờ = đã xong */
-  var tt=function(t,xong,a,k,goi,khoa){return '<button type="button" class="btn ktt '+(xong?'xong':'cho')+'" title="'+esc(goi)+'"'+(khoa?' disabled':' data-kt="'+a+'"')+(k?' data-k="'+k+'"':'')+'>'+(xong?'✓ ':'')+t+'</button>'};
+  var tt=function(t,xong,a,k,goi,khoa){return '<button type="button" class="btn ktt '+(xong?'xong':'cho')+'" title="'+esc(goi)+'"'+(khoa?' disabled':' data-kt="'+a+'"')+(k?' data-k="'+k+'"':'')+'>✓ '+t+'</button>'};
   var nut='';
   ['nl','pl'].forEach(function(k){
     var p=i[k];if(p.st==='na')return;
@@ -2228,6 +2228,7 @@ html body #view .picker #ktBar .btn.ktt.xong{background:var(--accent);border-col
 html body #view .picker #ktBar .btn.ktt:disabled{cursor:default}
 html body #view .picker #ktBar .btn.ktt.cho:disabled{opacity:1}
 .kttick{color:var(--good);font-weight:700;font-size:15px}
+@media (min-width:901px){html body #view .picker #qtSeg{margin-left:14px}}
 @media (max-width:900px){
   html body #view .picker #ktBar{width:100%}
   html body #view .picker #ktBar .ktnut{width:100%;flex-wrap:nowrap;gap:6px}
