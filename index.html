@@ -673,6 +673,16 @@ function pct(d,k){return k?mau(d/k,spct(d/k*100)):'–'}
 function fz(v){return v==null||Math.round(v)===0?'–':fmt(v)}
 
 /* ---------- gợi ý gần đúng ---------- */
+/* Lọc tên vật tư: phân biệt dấu, khớp theo cả từ ("chỉ" không ra "chi", "chì", "chính", "chỉnh").
+   Đang gõ dở mà chưa trùng từ nào thì khớp theo đầu từ ("ch", "kh"…). */
+function tachTu(s){return String(s).normalize('NFC').toLowerCase().match(/\p{L}+|\p{N}+/gu)||[]}
+function chuanDau(w){var d=w.normalize('NFD'),t=d.match(/[\u0300\u0301\u0303\u0309\u0323]/g);return d.replace(/[\u0300\u0301\u0303\u0309\u0323]/g,'')+(t?t.join(''):'')} /* "hoà" = "hòa" */
+function locTen(q,ds){
+  var k=tachTu(q);if(!k.length)return function(){return true};
+  var khop=function(ten,dau){var w=tachTu(ten);return w.some(function(_,i){return k.every(function(x,j){var y=w[i+j];
+    return y!==undefined&&(chuanDau(y)===chuanDau(x)||(dau&&j===k.length-1&&y.indexOf(x)===0))})})};
+  var dau=!ds.some(function(t){return khop(t,false)});
+  return function(ten){return khop(ten,dau)}}
 function norm(s){return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]/g,'')}
 function subDist(q,t){var m=q.length,n=t.length,prev=new Array(n+1).fill(0),cur=new Array(n+1);
   for(var i=1;i<=m;i++){cur[0]=i;for(var j=1;j<=n;j++){cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(q[i-1]===t[j-1]?0:1))}var x=prev;prev=cur;cur=x}
@@ -1132,7 +1142,7 @@ function qtParts(){
     card('Nhập TP',fmt(o.nhap),'')+card('Xuất TP',fmt(o.xuattp),'')+
     card('Tồn kho',canhTon((o.nhap||0)-(o.xuattp||0),fmt((o.nhap||0)-(o.xuattp||0))),'')+card('Dở dang hoàn thiện',dd==null?'–':canhDD(dd,fmt(dd)),du?'để lại DSSX '+fmt(du):'');
   }
-  var vq=norm(S.vtq),kho=S.kho&&S.kho!=='all'?S.kho:'',loc=rows.filter(function(r){return (!vq||norm(r.m.vt).indexOf(vq)>=0)&&(!kho||khoVT(r.m.vt)===kho)});
+  var vq=tachTu(S.vtq).length,coTen=locTen(S.vtq,rows.map(function(r){return r.m.vt})),kho=S.kho&&S.kho!=='all'?S.kho:'',loc=rows.filter(function(r){return coTen(r.m.vt)&&(!kho||khoVT(r.m.vt)===kho)});
   var lok=loc.filter(function(r){return r.tag==='ok'});
   if(vq||kho){over=lok.filter(function(r){return r.pct>tv}).length;under=lok.filter(function(r){return r.pct<-tt}).length;nodm=loc.filter(function(r){return r.tag==='nodm'}).length}
   var c={all:loc.length,over:over,under:under,warn:nodm};
