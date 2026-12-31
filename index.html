@@ -1424,17 +1424,20 @@ function dmRows(){
   D.orders.filter(inP).forEach(function(o){(D.matsBy[o.ma]||[]).forEach(function(m){
     var qt=ttSaved(m),g=dmGoc(m);
     if(qt===''||g==null||!(g>0)||Math.round(qt*1000)<=Math.round(g*1000))return;
-    out.push({o:o,r:calcMat(ttApply(m),o),m:m,ma:o.ma,g:g,qt:+qt,tang:(qt-g)/g})})});
+    /* số lượng vượt so với ĐM bình quân: Thực xuất − ĐM BQ × Doanh số (vật tư có nhập SL màu cỡ thì nhân với SL đó) */
+    var sl=slCua(ttApply(m)),n=sl!=null?sl:o.ds,r={m:m,tag:n>0?'ok':'nods'};
+    if(n>0){r.need=g*n;r.diff=m.xuat-r.need;r.pct=r.diff/r.need}
+    out.push({o:o,r:r,m:m,ma:o.ma,g:g,qt:+qt,tang:(qt-g)/g})})});
   return out}
 function dmPL(){
   var old=$('wBody'),nw=old.cloneNode(false);old.parentNode.replaceChild(nw,old);
   var q=norm(S.vtw),list=dmRows().filter(function(r){return matchQ(r.o.ma)&&(!q||norm(r.m.vt).indexOf(q)>=0)}).sort(theoTen);
   var C=function(h,f,num){return {h:h,f:f,num:num}},co=function(r){return r.r.tag==='ok'};
-  nw.innerHTML='<div class="sec-h"><div><h2>Vật tư QT vượt ĐM</h2><p>Vật tư có ĐM QT đã lưu lớn hơn ĐM bình quân. Nhu cầu và Chênh lệch tính theo ĐM QT.</p></div></div>'+
+  nw.innerHTML='<div class="sec-h"><div><h2>Vật tư QT vượt ĐM</h2><p>Vật tư có ĐM QT đã lưu lớn hơn ĐM bình quân. Số lượng vượt = Thực xuất − ĐM bình quân × Doanh số (hoặc SL màu cỡ nếu vật tư có nhập).</p></div></div>'+
     table([C('Mã hàng',function(r){return mh(r.o.ma)}),C('Khách hàng',function(r){return khName(r.o.kh)}),C('Ngày xuất hàng',function(r){return fd(r.o.xuat)}),C('Vật tư',function(r){return esc(r.m.vt)}),C('ĐVT',function(r){return esc(dvtGon(r.m.dvt))}),
       C('ĐM bình quân',function(r){return fmtd(r.g,3)},1),C('ĐM QT',function(r){return '<b>'+fmtd(r.qt,3)+'</b>'},1),C('Tăng ĐM',function(r){return spct(r.tang*100)},1),
-      tongVT(C('Nhu cầu',function(r){return co(r)?fmt(r.r.need):'–'},1),function(r){return co(r)?r.r.need:0}),tongVT(C('Thực xuất',function(r){return fmt(r.m.xuat)},1),function(r){return r.m.xuat}),
-      C('Chênh lệch',function(r){return co(r)?mauVT(r.r.pct,sfmt(r.r.diff),0.01):'–'},1),C('%',function(r){return co(r)&&r.r.pct!=null?mauVT(r.r.pct,spct(r.r.pct*100),0.01):'–'},1),
+      tongVT(C('Nhu cầu ĐM BQ',function(r){return co(r)?fmt(r.r.need):'–'},1),function(r){return co(r)?r.r.need:0}),tongVT(C('Thực xuất',function(r){return fmt(r.m.xuat)},1),function(r){return r.m.xuat}),
+      C('SL vượt',function(r){return co(r)?mauVT(r.r.pct,sfmt(r.r.diff),0.01):'–'},1),C('%',function(r){return co(r)&&r.r.pct!=null?mauVT(r.r.pct,spct(r.r.pct*100),0.01):'–'},1),
       C('Ghi chú',function(r){return vtNote(r.m)})],grpSt(list,'vật tư'),{empty:'Không có vật tư nào có ĐM QT lớn hơn ĐM bình quân.'});
   bindNotes();lockInputs();alignSave();
   nw.querySelectorAll('tr.click').forEach(function(r){openRow(r,function(){gotoQT(r.dataset.ma)})})}
