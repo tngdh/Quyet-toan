@@ -570,7 +570,7 @@ function bFull(k,mode){if(mode==='d')return fd(k);if(mode==='m')return 'Tháng '
 var D=null,today=iso(new Date());
 var S={route:'tongquan',st:'all',kh:'all',q:'',qx:false,grp:'ma',metric:'mh',per:'m',
   ma:null,qtf:'all',vtq:'',open:{},
-  wt:'w2',pt:'xd',py:String(new Date().getFullYear()),pm:('0'+(new Date().getMonth()+1)).slice(-2),dmEdit:{},vtw:'',qn:200,qkey:'',vx:'all',ttEdit:{},noteEdit:{},noteMsg:'',noteErr:false,dmMsg:'',dmErr:false,w6t:'miss',w6q:'',w0:'all',w2:'all',qm:'all',w3:'all',tol:0,wper:'d',thr:1,thr7:1};
+  wt:'w2',pt:'xd',py:String(new Date().getFullYear()),pm:('0'+(new Date().getMonth()+1)).slice(-2),dmEdit:{},vtw:'',qn:200,qkey:'',vx:'all',ttEdit:{},ttCt:{},noteEdit:{},noteMsg:'',noteErr:false,dmMsg:'',dmErr:false,w6t:'miss',w6q:'',w0:'all',w2:'all',qm:'all',w3:'all',tol:0,wper:'d',thr:1,thr7:1};
 var ST={run:['Đang sản xuất','p-run'],wait:['Chờ quyết toán','p-wait'],done:['Đã quyết toán','p-done']};
 var ROUTES={tongquan:'Tổng quan đơn hàng',quyettoan:'Quyết toán vật tư','import':'Import dữ liệu',qth:'Mã hàng quyết toán',kiemtra:'Tiến độ kiểm tra'};
 var WN={w1:'Nhập kho TP ≠ DSSX',w2:'DSSX ≠ SL kế hoạch',w3:'Báo năng suất ≠ DSSX',w6:'Vật tư chưa điền ĐM'};
@@ -1229,27 +1229,51 @@ function veLai(){setTimeout(function(){
   var a=document.activeElement,attr=a&&['data-sl','data-tt','data-nk','data-hh'].filter(function(x){return a.hasAttribute(x)})[0],val=attr&&a.getAttribute(attr);
   qtParts();
   if(attr){var x=Array.prototype.filter.call(document.querySelectorAll('#qtBody ['+attr+']'),function(e){return e.getAttribute(attr)===val})[0];if(x)x.focus()}},0)}
+/* công thức của ĐM QT: máy chủ chỉ lưu kết quả ở bảng định mức, nên công thức được lưu kèm trong sheet GhiChu */
+var CT_DM=' [công thức ĐM]';
+function ctKey(k){return 'w4||'+k+CT_DM}
+/* trong định mức, dấu "," và "." đều là dấu thập phân (không phải ngăn hàng nghìn) */
+function dmTinh(bt){return slTinh(String(bt).replace(/\./g,','))}
+function laCt(t){return /^=|.[+*\/()-]|^\(/.test(t)}
+/* công thức đã lưu, chỉ dùng khi còn khớp với ĐM QT đang lưu */
+function ctSaved(m){
+  var n=String(D.notes[ctKey(ttKey(m))]||''),v=ttSaved(m);
+  if(n.indexOf('DM:=')!==0||v==='')return '';
+  var kq=dmTinh(n.slice(3));return kq!=null&&Math.round(kq*1000)===Math.round(v*1000)?n.slice(3):''}
 function ttInput(m,o){
-  var k=ttKey(m),pend=S.ttEdit[k]!=null,v=pend?S.ttEdit[k]:ttSaved(m),g=dmGoc(m),tip='Để trống thì dùng ĐM bình quân';
+  var k=ttKey(m),pend=S.ttEdit[k]!=null,v=pend?S.ttEdit[k]:ttSaved(m),ct=pend?(S.ttCt[k]||''):ctSaved(m),g=dmGoc(m),tip='Để trống thì dùng ĐM bình quân';
   var sp=slCua(m),n=sp!=null?sp:o.ds;if(v!==''&&g!=null&&n>0)tip='ĐM gốc '+fmtd(g,3)+' · chênh lệch theo ĐM gốc: '+sfmt(m.xuat-g*n);
-  return '<input type="text" inputmode="decimal" class="dmin dmtt'+(pend?' has':(v!==''?' on':''))+'" step="any" min="0" data-tt="'+esc(k)+'" value="'+esc(dmHien(v))+'" title="'+esc(tip)+'" aria-label="Định mức QT">'}
+  return '<input type="text" data-ct="'+esc(ct)+'" class="dmin dmtt'+(pend?' has':(v!==''?' on':''))+'" data-tt="'+esc(k)+'" value="'+esc(dmHien(v))+'" title="'+esc((ct?'Công thức '+ct+' · ':'')+tip+' · Nhập số hoặc công thức, ví dụ =80+30')+'" aria-label="Định mức QT">'}
 function ttButton(){var b=$('ttSave');if(!b)return;var n=Object.keys(S.ttEdit).length;b.hidden=!n;b.textContent='Lưu '+n+' ĐM';alignSave()}
 function ttBind(){
   ttButton();
   document.querySelectorAll('#qtBody input.dmtt').forEach(function(t){
+    /* như Excel: đứng vào ô thì thấy công thức, rời ô thì thấy kết quả */
+    var hien=t.value;
+    t.onfocus=function(){if(t.dataset.ct){t.value=t.dataset.ct;t.select()}};
+    t.onblur=function(){if(t.dataset.ct&&t.value===t.dataset.ct)t.value=hien};
     t.onchange=function(){
-      var k=t.dataset.tt,v=dmDoc(t.value),m=(D.matsBy[k.split('||')[0]]||[]).filter(function(x){return ttKey(x)===k})[0];if(!m)return;
-      if(v===null||(v!==''&&!(+v>0))){v=ttSaved(m);toast('Định mức phải là số lớn hơn 0, ví dụ 0,65.',true)}
+      var k=t.dataset.tt,raw=t.value.replace(/\s/g,''),ct='',v,m=(D.matsBy[k.split('||')[0]]||[]).filter(function(x){return ttKey(x)===k})[0];if(!m)return;
+      if(laCt(raw)){var kq=dmTinh(raw);v=kq>0?String(kq):null;if(v!==null)ct='='+raw.replace(/^=/,'')}else v=dmDoc(raw);
+      if(v===null||(v!==''&&!(+v>0))){v=ttSaved(m);ct=ctSaved(m);toast('Định mức phải là số lớn hơn 0 hoặc công thức đúng, ví dụ 0,65 hoặc =0,6+0,05.',true)}
       var g=dmGoc(m),trung=v!==''&&g!=null&&Math.round(+v*1000)===Math.round(g*1000);   /* so ở 3 số lẻ như đang hiển thị */
-      if(trung){v=ttSaved(m);toast('ĐM QT trùng ĐM bình quân nên không lưu.'+(v!==''?' Muốn bỏ ĐM QT đã lưu thì xóa trống ô.':''))}
-      if(String(v)===String(ttSaved(m))||(v!==''&&+v===+ttSaved(m)))delete S.ttEdit[k];else S.ttEdit[k]=v;
+      if(trung){v=ttSaved(m);ct=ctSaved(m);toast('ĐM QT trùng ĐM bình quân nên không lưu.'+(v!==''?' Muốn bỏ ĐM QT đã lưu thì xóa trống ô.':''))}
+      var cungSo=String(v)===String(ttSaved(m))||(v!==''&&+v===+ttSaved(m));
+      if(cungSo&&ct===ctSaved(m)){delete S.ttEdit[k];delete S.ttCt[k]}else{S.ttEdit[k]=v;S.ttCt[k]=ct}
       veLai()}})}
 function ttSave(){
   var items=Object.keys(S.ttEdit).map(function(k){var p=k.split('||');return {ma:p[0],vt:p[1],dm:S.ttEdit[k]===''?0:+S.ttEdit[k],tt:true}});
   if(!items.length)return;
   var b=$('ttSave');b.disabled=true;$('noteMsg').className='msg';$('noteMsg').textContent='Đang lưu…';
+  var cts=[];
+  Object.keys(S.ttEdit).forEach(function(k){
+    var p=k.split('||'),moi=S.ttCt[k]?'DM:'+S.ttCt[k]:'';
+    if(moi!==String(D.notes[ctKey(k)]||''))cts.push({t:'w4',loai:'Công thức ĐM QT',ma:p[0],vt:p[1]+CT_DM,note:moi})});
   saveDm(items,function(res){
-    S.ttEdit={};S.noteErr=false;S.noteMsg='Đã lưu '+((res&&res.saved)||0)+' định mức.';load()
+    var msg='Đã lưu '+((res&&res.saved)||0)+' định mức.';
+    var xong=function(loi){S.ttEdit={};S.ttCt={};S.noteErr=!!loi;S.noteMsg=msg+(loi?' Chưa lưu được công thức: '+loi:'');load()};
+    if(!cts.length)return xong();
+    saveNotes(cts,function(){xong()},function(e){xong(e&&e.message?e.message:String(e))})
   },function(e){b.disabled=false;$('noteMsg').className='msg err';$('noteMsg').textContent='Lưu không được: '+(e&&e.message?e.message:e)})}
 function vtNote(m){
   var k=vtKey(m),has=S.noteEdit[k]!=null,v=has?S.noteEdit[k]:(D.notes[k]||'');
@@ -1430,7 +1454,7 @@ function bindNotes(root){
 
 /* ---- Ctrl+Z: trả lại bước nhập trước (chỉ với những gì CHƯA lưu) ---- */
 var buoc=[],moc=null,dangHoan=false;
-function chupNhap(){return JSON.stringify([S.noteEdit,S.ttEdit,S.dmEdit])}
+function chupNhap(){return JSON.stringify([S.noteEdit,S.ttEdit,S.dmEdit,S.ttCt])}
 function laONhap(e){return !!(e&&e.matches&&e.matches('#view [data-nk],#view [data-sl],#view [data-hh],#view [data-tt],#view [data-k]'))}
 document.addEventListener('focusin',function(e){if(laONhap(e.target)){e.target._goc=e.target.value;if(moc===null)moc=chupNhap()}});
 function ghiBuoc(){
@@ -1443,7 +1467,7 @@ function hoanTac(){
   if(chupNhap()!==moc&&moc!==null)ghiBuoc();
   if(!buoc.length){toast('Không còn bước nhập nào chưa lưu để quay lại.');return}
   var p=JSON.parse(buoc.pop());dangHoan=true;
-  S.noteEdit=p[0];S.ttEdit=p[1];S.dmEdit=p[2];moc=chupNhap();
+  S.noteEdit=p[0];S.ttEdit=p[1];S.dmEdit=p[2];S.ttCt=p[3];moc=chupNhap();
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   var cuon=Array.prototype.map.call(document.querySelectorAll('#view .scroll'),function(x){return [x.scrollTop,x.scrollLeft]});
   if(S.route==='quyettoan'){qtParts();ttButton()}else render();
@@ -1954,7 +1978,7 @@ function applyUser(u){
     $('seen').onclick=showSeen;
     $('logout').onclick=function(){
       google.script.run.logout(TOKEN);setToken('');
-      D=null;lastSnap=null;S.noteEdit={};S.dmEdit={};S.ttEdit={};$('view').innerHTML='';showLogin()}}
+      D=null;lastSnap=null;S.noteEdit={};S.dmEdit={};S.ttEdit={};S.ttCt={};$('view').innerHTML='';showLogin()}}
   $('uname').textContent=u.ten;
   $('seen').hidden=!u.admin;
   LA_ADMIN=!!u.admin;if(LA_ADMIN){veOnline(null);layOnline()}
