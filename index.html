@@ -614,32 +614,36 @@ function badgeQH(){
   var k=S.nhom==='kh'?[S.py,S.pm]:S.ky.kh;
   var n=D.orders.filter(function(o){var x=o.xuat||'';return status(o)==='done'&&(k[0]==='all'||x.slice(0,4)===k[0])&&(k[1]==='all'||x.slice(5,7)===k[1])}).length;
   e.textContent=n;e.className='cnt qth'+(n?' co':'')}
+/* 'from' = từ tháng hiện tại (tự đổi theo tháng); 'from:2026-12' = người dùng chọn lùi về một tháng trước */
+function laTu(v){return String(v).indexOf('from')===0}
+function tuThang(v){return v==='from'?today.slice(0,7):v.slice(5)}
+function tenThang(ym){return 'T'+(+ym.slice(5,7))+'/'+ym.slice(0,4)}
 function inP(o){
-  if(S.nhom==='tq'){
-    var cm=today.slice(0,7);
-    /* Nhóm theo dõi: mọi mã chưa quyết toán + mã đã quyết toán xuất từ tháng hiện tại trở đi */
-    if(S.py==='from')return status(o)!=='done'||(!!o.xuat&&o.xuat.slice(0,7)>=cm);
-    if(!o.xuat||o.xuat.slice(0,7)<cm)return false;
-  }
+  /* Nhóm theo dõi, chế độ "từ tháng ... trở đi": mọi mã chưa quyết toán + mã đã quyết toán xuất từ tháng đó */
+  if(S.nhom==='tq'&&laTu(S.py))return status(o)!=='done'||(!!o.xuat&&o.xuat.slice(0,7)>=tuThang(S.py));
   if(S.py==='all'&&S.pm==='all')return true;
   if(!o.xuat)return false;
   if(S.py!=='all'&&o.xuat.slice(0,4)!==S.py)return false;
   if(S.pm!=='all'&&o.xuat.slice(5,7)!==S.pm)return false;
   return true}
 function fillPeriod(){
-  var ys={};D.orders.forEach(function(o){if(o.xuat)ys[o.xuat.slice(0,4)]=1});
+  var ys={},dau=today.slice(0,7);D.orders.forEach(function(o){if(o.xuat){ys[o.xuat.slice(0,4)]=1;if(o.xuat.slice(0,7)<dau)dau=o.xuat.slice(0,7)}});
   ys[new Date().getFullYear()]=1;               // luôn có năm hiện tại để làm mặc định
-  var tq=S.nhom==='tq',cy=today.slice(0,4),cm=today.slice(5,7);
-  if(tq)ys[cy]=1;
-  var yl=Object.keys(ys).filter(function(y){return !tq||y>=cy}).sort();if(!tq)yl.reverse();
-  if(tq){if(S.py!=='from'&&yl.indexOf(S.py)<0)S.py='from'}
+  var tq=S.nhom==='tq',cm=today.slice(0,7);
+  if(tq)ys[cm.slice(0,4)]=1;
+  var yl=Object.keys(ys).sort().reverse(),h;
+  /* các tháng được chọn lùi: từ tháng trước về tháng xuất hàng cũ nhất, tối đa 24 tháng */
+  var lui=[],y=+cm.slice(0,4),m=+cm.slice(5,7);
+  while(tq&&lui.length<24){if(--m<1){m=12;y--}var k=y+'-'+p2(m);if(k<dau)break;lui.push(k)}
+  if(tq){if(laTu(S.py)){if(S.py!=='from'&&lui.indexOf(tuThang(S.py))<0)S.py='from';S.pm='all'}else if(!ys[S.py]){S.py='from';S.pm='all'}}
   else if(S.py!=='all'&&!ys[S.py])S.py='all';
-  var dau=tq&&S.py===cy?+cm:1;
-  if(tq&&(S.py==='from'||(S.pm!=='all'&&+S.pm<dau)))S.pm='all';
-  $('py').innerHTML=(tq?'<option value="from">Từ T'+(+cm)+'/'+cy+' trở đi</option>':'<option value="all">Tất cả năm</option>')+yl.map(function(y){return '<option value="'+y+'">Năm '+y+'</option>'}).join('');
+  var nam=yl.map(function(y){return '<option value="'+y+'">Năm '+y+'</option>'}).join('');
+  if(tq)h='<optgroup label="Từ tháng trở đi"><option value="from">Từ '+tenThang(cm)+' trở đi</option>'+lui.map(function(k){return '<option value="from:'+k+'">Từ '+tenThang(k)+' trở đi</option>'}).join('')+'</optgroup><optgroup label="Theo năm / tháng">'+nam+'</optgroup>';
+  else h='<option value="all">Tất cả năm</option>'+nam;
+  $('py').innerHTML=h;
   var ms='<option value="all">Tất cả tháng</option>';
-  for(var i=dau;i<=12;i++){var v=('0'+i).slice(-2);ms+='<option value="'+v+'">Tháng '+i+'</option>'}
-  $('pm').innerHTML=ms;$('py').value=S.py;$('pm').value=S.pm;$('pm').disabled=tq&&S.py==='from';markPeriod()}
+  for(var i=1;i<=12;i++)ms+='<option value="'+p2(i)+'">Tháng '+i+'</option>';
+  $('pm').innerHTML=ms;$('py').value=S.py;$('pm').value=S.pm;$('pm').disabled=tq&&laTu(S.py);markPeriod()}
 function markPeriod(){$('py').classList.toggle('on',S.py!=='all');$('pm').classList.toggle('on',S.pm!=='all')}
 function status(o){if(o.qt&&o.qt<=today)return 'done';if((o.kehoach>0&&o.ds>=o.kehoach)||(o.xuat&&o.xuat<=today))return 'wait';return 'run'}
 /* Quyết toán muộn: quá 5 ngày kể từ Ngày xuất hàng (đã QT: tính đến Ngày quyết toán; chờ QT: tính đến ngày tham chiếu). Trả về số ngày, 0 = không muộn */
@@ -1058,7 +1062,7 @@ function ktParts(){
   var q=ktQuyen(),all=ktBase().map(function(o){return {o:o,i:ktInfo(o)}});
   var c={all:all.length,chua:0,mot:0,cho:0,tra:0,lai:0,xong:0};all.forEach(function(r){c[r.i.st]++});
   var pc=function(n){return n?fmtd(n/c.all*100,1)+'% số mã':''};
-  $('ktCards').innerHTML=card('Cần kiểm tra',fmt(c.all),S.py==='from'?'mọi mã chờ QT + đã QT từ T'+(+today.slice(5,7))+'/'+today.slice(0,4):'chờ + đã quyết toán')+card('Chưa kiểm tra',fz(c.chua),pc(c.chua))+card('Đã kiểm 1/2',fz(c.mot),pc(c.mot))+card('Đã kiểm đủ',fz(c.cho),pc(c.cho))+
+  $('ktCards').innerHTML=card('Cần kiểm tra',fmt(c.all),laTu(S.py)?'mọi mã chờ QT + đã QT từ '+tenThang(tuThang(S.py)):'chờ + đã quyết toán')+card('Chưa kiểm tra',fz(c.chua),pc(c.chua))+card('Đã kiểm 1/2',fz(c.mot),pc(c.mot))+card('Đã kiểm đủ',fz(c.cho),pc(c.cho))+
     card('Đã duyệt',fz(c.xong),'')+card('Hoàn thành',c.all?(c.cho+c.xong?fmtd((c.cho+c.xong)/c.all*100,1):'0')+'%':'–',c.all?'đã duyệt '+(c.xong?fmtd(c.xong/c.all*100,1):'0')+'%':'');
   $('ktSeg').innerHTML=segHtml('data-ktf',S.ktf,['all','chua','mot','cho','xong'].map(function(k){return [k,(k==='all'?'Tất cả':KT[k][0])+' ('+c[k]+')']}));
   var rows=all.filter(function(r){return (S.ktf==='all'||r.i.st===S.ktf)&&matchQ(r.o.ma)}).sort(function(a,b){return String(a.o.xuat||'9999').localeCompare(String(b.o.xuat||'9999'))||a.o.ma.localeCompare(b.o.ma,'vi',{numeric:true})});
@@ -1847,7 +1851,7 @@ function init(){
   $('todayNat').onchange=function(e){setToday(e.target.value)};
   $('todayReset').onclick=function(){setToday(iso(new Date()))};
   $('reload').onclick=load;
-  $('py').onchange=function(e){S.py=e.target.value;markPeriod();render()};
+  $('py').onchange=function(e){S.py=e.target.value;if(laTu(S.py))S.pm='all';fillPeriod();render()};
   $('pm').onchange=function(e){S.pm=e.target.value;markPeriod();render()};
   document.querySelectorAll('.nav').forEach(function(b){b.onclick=function(){if(location.hash==='#'+b.dataset.r)route();else location.hash='#'+b.dataset.r}});
   window.addEventListener('hashchange',route);window.addEventListener('resize',setFh);
