@@ -593,27 +593,30 @@ function enrich(){
   D.khIdx={};Object.keys(D.orders.reduce(function(a,o){a[o.kh]=1;return a},{})).sort().forEach(function(k,i){D.khIdx[k]=i});
   D.orders.forEach(function(o){o._n=norm(o.ma);o._k=norm(o.kh)});
 }
-/* Kỳ xuất hàng được nhớ riêng: 'tq' = Tổng quan, 'qh' = Mã hàng quyết toán, 'kh' = các tab còn lại */
-S.nhom='kh';S.ky={kt:['from','all'],tq:['from','all'],qh:[String(new Date().getFullYear()),'all'],kh:null};
+/* Kỳ xuất hàng có 2 nhóm, mỗi nhóm dùng chung một lựa chọn:
+   'tq' = theo dõi (Tổng quan, Tiến độ kiểm tra, Quyết toán vật tư), 'kh' = thống kê (Kiểm soát, Phân loại, các tab còn lại) */
+S.nhom='kh';S.py=S.pm='all';S.ky={tq:['from','all'],kh:['all','all']};
+function nhomCua(route){return route==='tongquan'||route==='kiemtra'||route==='quyettoan'?'tq':'kh'}
 function doiKy(){
-  var n=S.route==='tongquan'?'tq':(S.route==='qth'?'qh':(S.route==='kiemtra'?'kt':'kh'));
+  var n=nhomCua(S.route);
   if(n!==S.nhom){S.ky[S.nhom]=[S.py,S.pm];S.py=S.ky[n][0];S.pm=S.ky[n][1];S.nhom=n}
   fillPeriod()}
-/* tính số trên menu theo kỳ của các tab còn lại, dù đang đứng ở tab nào */
-function voiKyChung(f){
-  if(S.nhom==='kh')return f();
-  var a=[S.py,S.pm,S.nhom];S.ky[S.nhom]=[S.py,S.pm];S.py=S.ky.kh[0];S.pm=S.ky.kh[1];S.nhom='kh';
+/* tính số trên menu theo đúng kỳ của nhóm n, dù đang đứng ở tab nào */
+function voiKy(n,f){
+  if(S.nhom===n)return f();
+  var a=[S.py,S.pm,S.nhom];S.ky[S.nhom]=[S.py,S.pm];S.py=S.ky[n][0];S.pm=S.ky[n][1];S.nhom=n;
   try{return f()}finally{S.py=a[0];S.pm=a[1];S.nhom=a[2]}}
+function voiKyChung(f){return voiKy('kh',f)}
 /* nhãn số trên menu Mã hàng quyết toán: số mã đã quyết toán trong kỳ của tab đó */
 function badgeQH(){
   var e=document.querySelector('[data-r="qth"] .cnt');if(!e||!D)return;
-  var k=S.nhom==='qh'?[S.py,S.pm]:S.ky.qh;
+  var k=S.nhom==='kh'?[S.py,S.pm]:S.ky.kh;
   var n=D.orders.filter(function(o){var x=o.xuat||'';return status(o)==='done'&&(k[0]==='all'||x.slice(0,4)===k[0])&&(k[1]==='all'||x.slice(5,7)===k[1])}).length;
   e.textContent=n;e.className='cnt qth'+(n?' co':'')}
 function inP(o){
-  if(S.nhom==='tq'||S.nhom==='kt'){
+  if(S.nhom==='tq'){
     var cm=today.slice(0,7);
-    /* Tổng quan và Tiến độ kiểm tra: mọi mã chưa quyết toán + mã đã quyết toán xuất từ tháng hiện tại trở đi */
+    /* Nhóm theo dõi: mọi mã chưa quyết toán + mã đã quyết toán xuất từ tháng hiện tại trở đi */
     if(S.py==='from')return status(o)!=='done'||(!!o.xuat&&o.xuat.slice(0,7)>=cm);
     if(!o.xuat||o.xuat.slice(0,7)<cm)return false;
   }
@@ -625,7 +628,7 @@ function inP(o){
 function fillPeriod(){
   var ys={};D.orders.forEach(function(o){if(o.xuat)ys[o.xuat.slice(0,4)]=1});
   ys[new Date().getFullYear()]=1;               // luôn có năm hiện tại để làm mặc định
-  var tq=S.nhom==='tq'||S.nhom==='kt',cy=today.slice(0,4),cm=today.slice(5,7);
+  var tq=S.nhom==='tq',cy=today.slice(0,4),cm=today.slice(5,7);
   if(tq)ys[cy]=1;
   var yl=Object.keys(ys).filter(function(y){return !tq||y>=cy}).sort();if(!tq)yl.reverse();
   if(tq){if(S.py!=='from'&&yl.indexOf(S.py)<0)S.py='from'}
@@ -908,8 +911,6 @@ function openRow(r,go){
   r.onmousedown=function(e){if(e.detail>1&&!e.target.closest(skip))e.preventDefault()};
 }
 function gotoQT(ma){if(!D.matsBy[ma])return;
-  /* đi từ Tổng quan / Mã hàng quyết toán: chỉnh kỳ của Quyết toán vật tư cho chứa mã được bấm */
-  if(S.nhom!=='kh'){var x=D.idx[ma].xuat,k=S.ky.kh;if(x?((k[0]!=='all'&&k[0]!==x.slice(0,4))||(k[1]!=='all'&&k[1]!==x.slice(5,7))):(k[0]!=='all'||k[1]!=='all'))S.ky.kh=x?[x.slice(0,4),x.slice(5,7)]:['all','all']}
   S.maClear=false;S.ma=ma;S.qtf='all';S.vtq='';location.hash='#quyettoan';if(S.route==='quyettoan')render()}
 
 /* ================= Kiểm tra quyết toán 2 cấp: team kiểm tra -> quản lý duyệt ================= */
@@ -955,8 +956,7 @@ function ktVuong(o,k){
 function ktBadge(){
   var e=document.querySelector('[data-r="kiemtra"] .cnt');if(!e)return;
   if(!D.kiemtra){e.textContent='';e.className='cnt';return}
-  var a=[S.py,S.pm,S.nhom];if(S.nhom!=='kt'){S.py=S.ky.kt[0];S.pm=S.ky.kt[1];S.nhom='kt'}
-  var n=ktBase().filter(function(o){var s=ktInfo(o).st;return s!=='cho'&&s!=='xong'}).length;S.py=a[0];S.pm=a[1];S.nhom=a[2];
+  var n=voiKy('tq',function(){return ktBase().filter(function(o){var s=ktInfo(o).st;return s!=='cho'&&s!=='xong'}).length});
   e.textContent=n;e.className='cnt'+(n?' hot':'')}
 var ktBusy=false;
 function ktGui(items,xong){
@@ -1055,7 +1055,8 @@ function ktParts(){
 
 /* ================= Màn 2: Quyết toán vật tư ================= */
 function viewQT(){
-  if(S.ma!==ALL&&(!S.ma||!D.matsBy[S.ma]||!inP(D.idx[S.ma])))S.ma=ALL;
+  /* mã chọn đích danh luôn hiện; kỳ xuất hàng chỉ lọc khi xem Tất cả mã hàng */
+  if(S.ma!==ALL&&(!S.ma||!D.matsBy[S.ma]))S.ma=ALL;
   S.maClear=false;
   $('view').innerHTML=
    '<div class="panel picker"><label class="cmb"><div class="combo"><input id="cb" aria-label="Mã hàng" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="cbl" placeholder="Gõ mã hàng hoặc khách hàng…"><div class="list" id="cbl" role="listbox" hidden></div></div></label>'+
@@ -1087,7 +1088,7 @@ function setupCombo(){
   function hl(t,q){var n=norm(q);if(!n)return esc(t);var i=-1,low=t.toLowerCase();i=low.indexOf(q.toLowerCase());if(i<0)return esc(t);return esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))}
   function open(showAll){
     var q=showAll?'':cb.value.trim();
-    items=q?suggest(q):[{ma:ALL}].concat(D.qtList.filter(inP).sort(function(a,b){return a.xuat<b.xuat?1:-1}).slice(0,10));act=items.length?0:-1;
+    items=q?suggest(q,D.qtList):[{ma:ALL}].concat(D.qtList.filter(inP).sort(function(a,b){return a.xuat<b.xuat?1:-1}).slice(0,10));act=items.length?0:-1;
     ls.hidden=false;cb.setAttribute('aria-expanded','true');
     ls.innerHTML=(items.length?items.map(function(o,i){var head='<div class="opt" role="option" data-i="'+i+'" aria-selected="'+(i===act)+'">';
       if(o.ma===ALL)return head+'<div><b class="tatca-ma">'+ALL_TEN+'</b><small>'+D.qtList.filter(inP).length+' mã hàng theo kỳ xuất hàng đang chọn</small></div></div>';
@@ -1268,7 +1269,7 @@ function updBadge(){
   ['w1','w2','w3','w6'].forEach(function(k){var e=document.querySelector('[data-r="ks-'+k+'"] .cnt'),c=k==='w3'?w[k].filter(function(r){return mauNS(r.o)}).length:(k==='w2'?w[k].filter(function(r){return !parseW2(D.notes['w2||'+r.o.ma+'||']).sel}).length:w[k].length);e.textContent=c;e.className='cnt'+(c?' hot':'')});
   ['xd','sai','giam','mau'].forEach(function(k){var e=document.querySelector('[data-r="pl-'+k+'"] .cnt'),c=plRows(PLN[k][1],w).length,mauB={xd:' tot',sai:' hot',giam:' hot'}[k];e.textContent=c;e.className='cnt '+k+(c&&mauB?mauB:'')});
   /* Quyết toán vật tư: số dòng vật tư đang lệch quá ngưỡng trong kỳ xuất hàng */
-  var lech=0,ng=S.thr/100;D.orders.filter(inP).forEach(function(o){(D.matsBy[o.ma]||[]).forEach(function(m){var r=calcMat(m,o);if(r.tag==='ok'&&Math.abs(r.pct)>ng)lech++})});
+  var lech=0,ng=S.thr/100;voiKy('tq',function(){D.orders.filter(inP).forEach(function(o){(D.matsBy[o.ma]||[]).forEach(function(m){var r=calcMat(m,o);if(r.tag==='ok'&&Math.abs(r.pct)>ng)lech++})})});
   var eq=document.querySelector('[data-r="quyettoan"] .cnt');eq.textContent=lech;eq.className='cnt'+(lech?' hot':'');
   var ev=document.querySelector('[data-r="pl-vt"] .cnt'),nv=vtRows().length;ev.textContent=nv;ev.className='cnt vt'+(nv?' hot':'');
   ktBadge()}
