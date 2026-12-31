@@ -255,7 +255,7 @@ td.sticky,th.sticky{position:sticky;left:0;z-index:1;background:var(--surface)}
 th.sticky{z-index:3;background:var(--bar-bg)}
 table tr>:last-child{padding-right:14px}
 table tr:not(.gh)>:first-child{padding-left:12px}
-tbody tr.click{cursor:pointer}
+tbody tr.click{cursor:pointer;touch-action:manipulation}
 tbody tr.click:hover td{background:var(--accent-soft)}
 tfoot td{position:sticky;bottom:0;z-index:2;background:var(--bar-bg);border-top:1px solid var(--line-strong);border-bottom:0;font-weight:700}
 tfoot td.sticky{z-index:3;background:var(--bar-bg)}
@@ -1050,12 +1050,13 @@ function ktParts(){
       ktGui(ds.map(function(r){return {kt:'duyet',ma:r.o.ma,dau:ktDau(r.o),thang:r.i.st!=='cho'}}),'Đã duyệt '+ds.length+' mã.')}};
   nut();
   document.querySelectorAll('#ktTable input[data-chon]').forEach(function(e){e.onclick=function(x){x.stopPropagation()};e.onchange=function(){if(e.checked)S.ktChon[e.dataset.chon]=1;else delete S.ktChon[e.dataset.chon];nut()}});
-  document.querySelectorAll('#ktTable tr.click').forEach(function(r){if(D.matsBy[r.dataset.ma])openRow(r,function(){gotoQT(r.dataset.ma)})});
+  document.querySelectorAll('#ktTable tr.click').forEach(function(r){if(D.matsBy[r.dataset.ma])openRow(r,function(){gotoQT(r.dataset.ma)});r.onclick=null});
   document.querySelectorAll('[data-ktf]').forEach(function(b){b.onclick=function(){S.ktf=b.dataset.ktf;ktParts()}})}
 
 /* ================= Màn 2: Quyết toán vật tư ================= */
 function viewQT(){
-  if(!S.maClear&&S.ma!==ALL&&(!S.ma||!D.matsBy[S.ma]||!inP(D.idx[S.ma]))){var ql=D.qtList.filter(inP);S.ma=ql.length?ql[0].ma:null}
+  if(S.ma!==ALL&&(!S.ma||!D.matsBy[S.ma]||!inP(D.idx[S.ma])))S.ma=ALL;
+  S.maClear=false;
   $('view').innerHTML=
    '<div class="panel picker"><label class="cmb"><div class="combo"><input id="cb" aria-label="Mã hàng" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="cbl" placeholder="Gõ mã hàng hoặc khách hàng…"><div class="list" id="cbl" role="listbox" hidden></div></div></label>'+
    '<label><input type="search" aria-label="Tên vật tư" id="vtQ" value="'+esc(S.vtq)+'" placeholder="Lọc tên vật tư"></label>'+
@@ -1103,7 +1104,7 @@ function setupCombo(){
     else if(e.key==='Enter'){e.preventDefault();pick(act)}
     else if(e.key==='Escape'){close();cb.value=ten()}});
   ls.addEventListener('mousedown',function(e){var t=e.target.closest('.opt[data-i]');if(t){e.preventDefault();pick(+t.dataset.i)}});
-  cb.addEventListener('blur',function(){close();if(cb.value.trim()===''){if(S.ma){S.ma=null;S.maClear=true;qtParts()}}else cb.value=ten()||cb.value});
+  cb.addEventListener('blur',function(){close();if(cb.value.trim()===''){if(S.ma!==ALL){S.ma=ALL;S.qtf='all';qtParts()}cb.value=ten()}else cb.value=ten()||cb.value});
 }
 function nguong(lb,id,v,al){return ' <span class="ctl"><span class="lb">'+lb+'</span></span> <input type="number" id="'+id+'" min="0" step="0.5" value="'+v+'" style="width:52px" aria-label="'+al+'"> <span class="ctl">%</span>'}
 /* chỉ cộng các dòng có định mức để Thực xuất − Nhu cầu = Chênh lệch */
@@ -1172,14 +1173,17 @@ function qtParts(){
       else if(r.tag==='nodm')res='<span class="pill p-wait">Chưa điền ĐM</span>';
       else res='<span class="pill p-none">Chưa có doanh số</span>';
       var rng=m.dmmin==null?'–':(m.dmmin===m.dmmax?fmtd(m.dmmin,3):fmtd(m.dmmin,3)+' – '+fmtd(m.dmmax,3));
-      h+='<tr class="click" title="Bấm để xem các dòng Mã NPL" data-lot="'+esc(key)+'">'+(all?'<td class="sticky">'+mh(r.o.ma)+'</td><td>':'<td class="sticky">')+'<b>'+esc(m.vt)+'</b></td><td>'+khoVT(m.vt)+'</td><td class="num">'+slInput(m.m0||m,r.o)+'</td><td>'+esc(dvtGon(m.dvt))+'</td><td class="num">'+m.lots+'</td>'+(all?'<td class="num">'+fmt(r.o.ds)+'</td>':'')+'<td class="num">'+ttGoc(m.m0||m)+'</td><td class="num">'+ttInput(m.m0||m,r.o)+'</td><td class="num muted">'+rng+'</td><td class="num">'+(r.need==null?'–':fmt(r.need))+'</td><td class="num">'+fmt(r.xuat)+'</td><td class="num">'+dc+'</td><td class="num">'+pc+'</td><td>'+res+'</td><td>'+vtNote(m)+'</td></tr>';
+      h+='<tr class="click" title="Bấm đúp để xem các dòng Mã NPL" data-lot="'+esc(key)+'">'+(all?'<td class="sticky">'+mh(r.o.ma)+'</td><td>':'<td class="sticky">')+'<b>'+esc(m.vt)+'</b></td><td>'+khoVT(m.vt)+'</td><td class="num">'+slInput(m.m0||m,r.o)+'</td><td>'+esc(dvtGon(m.dvt))+'</td><td class="num">'+m.lots+'</td>'+(all?'<td class="num">'+fmt(r.o.ds)+'</td>':'')+'<td class="num">'+ttGoc(m.m0||m)+'</td><td class="num">'+ttInput(m.m0||m,r.o)+'</td><td class="num muted">'+rng+'</td><td class="num">'+(r.need==null?'–':fmt(r.need))+'</td><td class="num">'+fmt(r.xuat)+'</td><td class="num">'+dc+'</td><td class="num">'+pc+'</td><td>'+res+'</td><td>'+vtNote(m)+'</td></tr>';
       if(S.open[key])h+='<tr class="sub"><td colspan="'+(all?16:14)+'"><div style="overflow:auto"><table class="lots"><thead><tr><th>Mã NPL</th><th>Màu vật tư</th><th>Cỡ / khổ</th><th class="num">SL xuất</th><th class="num">Định mức</th></tr></thead><tbody>'+(D.lotsBy[key]||[]).map(function(l){return '<tr><td>'+esc(l[2])+'</td><td>'+esc(l[5]||'–')+'</td><td>'+esc(l[6]||'–')+'</td><td class="num">'+fmt(l[3])+'</td><td class="num">'+(l[4]==null?'–':fmtd(l[4],3))+'</td></tr>'}).join('')+'</tbody></table></div></td></tr>'});
     h+='</tbody>'+(vq||kho?footQT(khop,all,tv):'')+'</table></div>'+them}
   $('qtBody').innerHTML=h;
   if($('xemThem'))$('xemThem').onclick=function(){S.qn+=BUOC;qtParts()};
   if($('thr'))$('thr').onchange=function(e){S.thr=Math.max(0,+e.target.value||0);qtParts();voiKyChung(updBadge)};
   document.querySelectorAll('[data-qf]').forEach(function(b){b.onclick=function(){S.qtf=b.dataset.qf;qtParts()}});
-  document.querySelectorAll('tr[data-lot]').forEach(function(r){r.onclick=function(e){if(e.target.closest('input'))return;var k=r.dataset.lot;S.open[k]=!S.open[k];qtParts()}});
+  document.querySelectorAll('tr[data-lot]').forEach(function(r){
+    var oNhap=function(e){var td=e.target.closest('td');return !!(e.target.closest('input,button,select,textarea')||(td&&td.querySelector('input')))};
+    r.ondblclick=function(e){if(oNhap(e))return;var s=window.getSelection&&window.getSelection();if(s)s.removeAllRanges();var k=r.dataset.lot;S.open[k]=!S.open[k];qtParts()};
+    r.onmousedown=function(e){if(e.detail>1&&!oNhap(e))e.preventDefault()}});
   ttBind();slBind();nutLuu0();lockInputs();alignSave();
 }
 /* ---- ĐM QT (theo mã hàng + tên vật tư), ưu tiên hơn ĐM gốc ---- */
