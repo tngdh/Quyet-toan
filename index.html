@@ -947,9 +947,9 @@ function ktBase(){return D.orders.filter(function(o){return inP(o)&&status(o)!==
 /* lý do chưa xác nhận được phần kho k: còn dòng chưa có ĐM, hoặc lệch quá 3% mà chưa lưu ghi chú */
 function ktVuong(o,k){
   var thieu=[],nodm=[];
-  ktMats(o,k).forEach(function(m){var r=calcMat(m,o);
+  ktMats(o,k).forEach(function(m){var r=calcMat(ttApply(m),o),ghi=S.noteEdit[vtKey(m)];if(ghi==null)ghi=D.notes[vtKey(m)];
     if(r.tag!=='ok')nodm.push(m.vt);
-    else if(Math.abs(r.pct)>NGUONG_KT+1e-9&&!D.notes[vtKey(m)])thieu.push(m.vt)});
+    else if(Math.abs(r.pct)>NGUONG_KT+1e-9&&!ghi)thieu.push(m.vt)});
   var ke=function(a){return a.slice(0,3).join(', ')+(a.length>3?'…':'')};
   if(nodm.length)return 'Còn '+nodm.length+' dòng '+KHO_KT[k]+' chưa có ĐM hoặc chưa tính được % lệch: '+ke(nodm);
   if(thieu.length)return 'Còn '+thieu.length+' dòng '+KHO_KT[k]+' lệch quá ±3% chưa có ghi chú: '+ke(thieu);
@@ -972,6 +972,27 @@ function ktGui(items,xong){
     toast(bq?'Đã lưu '+res.saved+' mã. '+bq+' mã không lưu được (số liệu hoặc trạng thái đã đổi, hoặc bạn không có quyền). Bấm Tải lại để xem mới nhất.':(xong||'Đã lưu.'),bq>0);
     render()
   },function(e){loi(e&&e.message?e.message:e)})}
+/* bấm xác nhận kho khi còn ĐM QT / SL / ghi chú chưa lưu: lưu hết rồi gọi tiep() */
+function luuRoiLam(tiep){
+  if(ktBusy)return;
+  if(!noteCount()&&!Object.keys(S.ttEdit).length)return tiep();
+  ktBusy=true;
+  document.querySelectorAll('[data-kt],#noteSave,#ttSave').forEach(function(b){b.disabled=true});
+  var msg=$('noteMsg');if(msg){msg.className='msg';msg.textContent='Đang lưu…'}
+  var loi=function(e){ktBusy=false;S.sauTai=null;toast('Không lưu được nên chưa xác nhận: '+(e&&e.message?e.message:e),true);render()};
+  var luuGhi=function(){
+    var items=noteItems();
+    if(!items.length)return sau();
+    saveNotes(items,function(){
+      items.forEach(function(it){var k=it.t+'||'+it.ma+'||'+it.vt;if(it.note)D.notes[k]=it.note;else delete D.notes[k];if(it.t==='w5')delete D.w7old[k]});
+      S.noteEdit={};S.noteErr=false;S.noteMsg='';sau()},loi)};
+  var coDm=Object.keys(S.ttEdit).length>0;
+  /* có đổi định mức thì phải đọc lại số liệu trước khi xác nhận; chỉ ghi chú / SL thì không cần */
+  var sau=function(){
+    if(!coDm){ktBusy=false;return tiep()}
+    S.sauTai=function(){ktBusy=false;tiep()};load()};
+  if(coDm)dmLuu(function(m,loiCt){if(loiCt)toast('Đã lưu định mức nhưng chưa lưu được công thức: '+loiCt,true);luuGhi()},loi);
+  else luuGhi()}
 /* thanh xác nhận ở tab Quyết toán vật tư (khi xem 1 mã) */
 function ktBar(o){
   var b=$('ktBar');if(!b)return;
@@ -997,16 +1018,28 @@ function ktBar(o){
   b.hidden=!nut&&!ghi&&st!=='lai';
   b.innerHTML=(st==='tra'||st==='lai'?ktPill(st):'')+(ghi?'<span class="ktai">'+ghi+'</span>':'')+'<span class="ktnut">'+
     (S.ktTra===o.ma?'<input type="text" id="ktLydo" maxlength="500" placeholder="Lý do trả lại (bắt buộc)" aria-label="Lý do trả lại">'+btn('gui','Gửi trả lại',1)+btn('huy','Hủy'):nut)+'</span>';
-  b.querySelectorAll('[data-kt]').forEach(function(e){e.onclick=function(){
+  b.querySelectorAll('[data-kt]').forEach(function(e){
+    /* giữ con trỏ ở ô đang gõ khi nhấn nút, để bảng không vẽ lại giữa chừng làm mất cú bấm */
+    e.onmousedown=function(x){x.preventDefault()};
+    e.onclick=function(){
+    var f=document.activeElement;if(f&&$('qtBody').parentNode.contains(f)&&/^(INPUT|TEXTAREA)$/.test(f.tagName)&&f.id!=='ktLydo')f.blur();
+    else if(f&&f.id==='notePop')f.blur();
     var a=e.dataset.kt,k=e.dataset.k,dau=ktDau(o,k);
+    if(a==='kiem'){
+      var v=ktVuong(o,k);if(v){toast(v,true);return}
+      luuRoiLam(function(){
+        /* lấy lại mã hàng: số liệu có thể vừa được đọc mới */
+        var moi=D.idx[o.ma];if(!moi)return;
+        var con=ktVuong(moi,k);if(con){toast(con,true);render();return}
+        ktGui([{kt:'kiem',ma:moi.ma,dau:ktDau(moi,k),kho:k,thang:false}],'Đã xác nhận kiểm '+KHO_KT[k]+'.')});
+      return}
     if(a==='tra'){S.ktTra=o.ma;ktBar(o);$('ktLydo').focus();return}
     if(a==='huy'){S.ktTra=null;ktBar(o);return}
     if(a==='huyduyet'){if(window.confirm('Hủy duyệt mã '+o.ma+'?'))ktGui([{kt:'boduyet',ma:o.ma,dau:dau}],'Đã hủy duyệt mã '+o.ma+'.');return}
     if(a==='gui'){var l=$('ktLydo').value.trim();if(!l){toast('Nhập lý do trả lại.',true);$('ktLydo').focus();return}ktGui([{kt:'tra',ma:o.ma,dau:dau,lydo:l}],'Đã trả lại mã '+o.ma+'.');return}
-    if(a==='kiem'||a==='duyet'){
+    if(a==='duyet'){
       if(Object.keys(S.noteEdit).length||Object.keys(S.ttEdit).length){toast('Còn ghi chú hoặc ĐM QT chưa lưu. Lưu trước rồi xác nhận.',true);return}
     }
-    if(a==='kiem'){var v=ktVuong(o,k);if(v){toast(v,true);return}}
     if(a==='bo'&&!window.confirm('Bỏ xác nhận '+KHO_KT[k]+' của mã '+o.ma+'?'))return;
     var thang=a==='duyet'&&st!=='cho';
     if(thang&&!window.confirm('Mã '+o.ma+' chưa đủ xác nhận kiểm tra. Vẫn phê duyệt?'))return;
@@ -1262,20 +1295,24 @@ function ttBind(){
       var cungSo=String(v)===String(ttSaved(m))||(v!==''&&+v===+ttSaved(m));
       if(cungSo&&ct===ctSaved(m)){delete S.ttEdit[k];delete S.ttCt[k]}else{S.ttEdit[k]=v;S.ttCt[k]=ct}
       veLai()}})}
-function ttSave(){
+/* lưu ĐM QT đang chờ (kèm công thức); ok(thông báo, lỗi lưu công thức) */
+function dmLuu(ok,fail){
   var items=Object.keys(S.ttEdit).map(function(k){var p=k.split('||');return {ma:p[0],vt:p[1],dm:S.ttEdit[k]===''?0:+S.ttEdit[k],tt:true}});
-  if(!items.length)return;
-  var b=$('ttSave');b.disabled=true;$('noteMsg').className='msg';$('noteMsg').textContent='Đang lưu…';
   var cts=[];
   Object.keys(S.ttEdit).forEach(function(k){
     var p=k.split('||'),moi=S.ttCt[k]?'DM:'+S.ttCt[k]:'';
     if(moi!==String(D.notes[ctKey(k)]||''))cts.push({t:'w4',loai:'Công thức ĐM QT',ma:p[0],vt:p[1]+CT_DM,note:moi})});
   saveDm(items,function(res){
     var msg='Đã lưu '+((res&&res.saved)||0)+' định mức.';
-    var xong=function(loi){S.ttEdit={};S.ttCt={};S.noteErr=!!loi;S.noteMsg=msg+(loi?' Chưa lưu được công thức: '+loi:'');load()};
+    var xong=function(loi){S.ttEdit={};S.ttCt={};ok(msg,loi)};
     if(!cts.length)return xong();
     saveNotes(cts,function(){xong()},function(e){xong(e&&e.message?e.message:String(e))})
-  },function(e){b.disabled=false;$('noteMsg').className='msg err';$('noteMsg').textContent='Lưu không được: '+(e&&e.message?e.message:e)})}
+  },fail)}
+function ttSave(){
+  if(!Object.keys(S.ttEdit).length)return;
+  var b=$('ttSave');b.disabled=true;$('noteMsg').className='msg';$('noteMsg').textContent='Đang lưu…';
+  dmLuu(function(msg,loi){S.noteErr=!!loi;S.noteMsg=msg+(loi?' Chưa lưu được công thức: '+loi:'');load()},
+    function(e){b.disabled=false;$('noteMsg').className='msg err';$('noteMsg').textContent='Lưu không được: '+(e&&e.message?e.message:e)})}
 function vtNote(m){
   var k=vtKey(m),has=S.noteEdit[k]!=null,v=has?S.noteEdit[k]:(D.notes[k]||'');
   return '<input type="text" class="noteIn'+(has?' has':'')+'" data-nk="'+esc(k)+'" value="'+esc(v)+'" maxlength="500" placeholder="Ghi chú nguyên nhân…" aria-label="Ghi chú">'}
@@ -1445,6 +1482,11 @@ function noteBar(){
   return '<div class="notebar"><span class="msg'+(S.noteErr?' err':'')+'" id="noteMsg">'+esc(S.noteMsg)+'</span><button type="button" class="btn primary" id="noteSave"'+(n?'':' disabled')+'>'+nhanLuu()+'</button></div>'}
 function nhanLuu(){var k=Object.keys(S.noteEdit),sl=k.some(function(x){return x.indexOf('w4||')===0});return (DEMO?'Lưu thử ':'Lưu ')+k.length+(sl?' SL/ghi chú':' ghi chú')}
 function nutLuu(){var b=$('noteSave');if(!b)return;b.disabled=!noteCount();b.textContent=nhanLuu();$('noteMsg').textContent=''}
+function noteItems(){
+    var items=Object.keys(S.noteEdit).map(function(k){var p=k.split('||');return {t:p[0],loai:p[0]==='w5'?'Ghi chú vật tư':(p[0]==='w4'?(p[2]?'SL Màu/Cỡ':'% tiêu hao'):WN[p[0]]),ma:p[1],vt:p[2]||'',note:S.noteEdit[k]}});
+    items.slice().forEach(function(it){if(it.t==='w1'&&!it.note&&D.notes['w0||'+it.ma+'||'])items.push({t:'w0',loai:'Dở dang hoàn thiện',ma:it.ma,vt:'',note:''})});
+    items.slice().forEach(function(it){if(it.t==='w5'&&D.w7old['w5||'+it.ma+'||'+it.vt])items.push({t:'w7',loai:'Ghi chú vật tư',ma:it.ma,vt:it.vt,note:''})});
+    return items}
 function bindNotes(root){
   root=root||$('wBody');
   function commit(k,v,els){
@@ -1463,9 +1505,7 @@ function bindNotes(root){
     if(o){o.hidden=!hasExtra(sel);if(o.hidden)o.value=''}
     commit(k,withExtra(sel,o?o.value:''),[t,o]);if(hasExtra(sel)&&o)o.focus()});
   $('noteSave').onclick=function(){
-    var items=Object.keys(S.noteEdit).map(function(k){var p=k.split('||');return {t:p[0],loai:p[0]==='w5'?'Ghi chú vật tư':(p[0]==='w4'?(p[2]?'SL Màu/Cỡ':'% tiêu hao'):WN[p[0]]),ma:p[1],vt:p[2]||'',note:S.noteEdit[k]}});
-    items.slice().forEach(function(it){if(it.t==='w1'&&!it.note&&D.notes['w0||'+it.ma+'||'])items.push({t:'w0',loai:'Dở dang hoàn thiện',ma:it.ma,vt:'',note:''})});
-    items.slice().forEach(function(it){if(it.t==='w5'&&D.w7old['w5||'+it.ma+'||'+it.vt])items.push({t:'w7',loai:'Ghi chú vật tư',ma:it.ma,vt:it.vt,note:''})});
+    var items=noteItems();
     if(!items.length)return;
     $('noteSave').disabled=true;$('noteMsg').className='msg';$('noteMsg').textContent='Đang lưu…';
     saveNotes(items,function(res){
@@ -1835,6 +1875,7 @@ function load(){
     st.className='stamp err';st.textContent=lastAt?'Lỗi tải · đang hiện số liệu '+lastAt:'Lỗi tải dữ liệu';
     if(D)toast('Tải lại không được: '+m,true);
     else $('view').innerHTML='<div class="panel empty">Không đọc được dữ liệu: '+esc(m)+'</div>';
+    if(S.sauTai){S.sauTai=null;ktBusy=false;toast('Đã lưu nhưng chưa xác nhận được. Tải lại rồi bấm xác nhận.',true)}
     done()};
   loadData(function(d){
     try{
@@ -1845,7 +1886,9 @@ function load(){
       st.className='stamp ok';st.textContent='Cập nhật lúc '+lastAt;
       st.title='Lần đọc Google Sheet gần nhất: '+new Date().toLocaleDateString('vi-VN')+' '+lastAt;
       if(!first)toast('Đã tải lại lúc '+lastAt+' · '+(changed?'dữ liệu có thay đổi so với lần trước':'dữ liệu không thay đổi'));
+      var cho2=!again&&S.sauTai;if(cho2)S.sauTai=null;
       done();
+      if(cho2)cho2();
     }catch(e){fail(e)}
   },fail);
 }
