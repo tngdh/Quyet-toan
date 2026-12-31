@@ -972,14 +972,14 @@ function ktGui(items,xong){
     toast(bq?'Đã lưu '+res.saved+' mã. '+bq+' mã không lưu được (số liệu hoặc trạng thái đã đổi, hoặc bạn không có quyền). Bấm Tải lại để xem mới nhất.':(xong||'Đã lưu.'),bq>0);
     render()
   },function(e){loi(e&&e.message?e.message:e)})}
-/* bấm xác nhận kho khi còn ĐM QT / SL / ghi chú chưa lưu: lưu hết rồi gọi tiep() */
+/* bấm xác nhận kho hoặc phê duyệt khi còn ĐM QT / SL / ghi chú chưa lưu: lưu hết rồi gọi tiep() */
 function luuRoiLam(tiep){
   if(ktBusy)return;
   if(!noteCount()&&!Object.keys(S.ttEdit).length)return tiep();
   ktBusy=true;
   document.querySelectorAll('[data-kt],#noteSave,#ttSave').forEach(function(b){b.disabled=true});
   var msg=$('noteMsg');if(msg){msg.className='msg';msg.textContent='Đang lưu…'}
-  var loi=function(e){ktBusy=false;S.sauTai=null;toast('Không lưu được nên chưa xác nhận: '+(e&&e.message?e.message:e),true);render()};
+  var loi=function(e){ktBusy=false;S.sauTai=null;toast('Không lưu được nên chưa xác nhận / phê duyệt: '+(e&&e.message?e.message:e),true);render()};
   var luuGhi=function(){
     var items=noteItems();
     if(!items.length)return sau();
@@ -1038,12 +1038,16 @@ function ktBar(o){
     if(a==='huyduyet'){if(window.confirm('Hủy duyệt mã '+o.ma+'?'))ktGui([{kt:'boduyet',ma:o.ma,dau:dau}],'Đã hủy duyệt mã '+o.ma+'.');return}
     if(a==='gui'){var l=$('ktLydo').value.trim();if(!l){toast('Nhập lý do trả lại.',true);$('ktLydo').focus();return}ktGui([{kt:'tra',ma:o.ma,dau:dau,lydo:l}],'Đã trả lại mã '+o.ma+'.');return}
     if(a==='duyet'){
-      if(Object.keys(S.noteEdit).length||Object.keys(S.ttEdit).length){toast('Còn ghi chú hoặc ĐM QT chưa lưu. Lưu trước rồi xác nhận.',true);return}
-    }
+      luuRoiLam(function(){
+        /* xét lại sau khi lưu: đổi SL hoặc ĐM thì xác nhận của kho không còn đúng số liệu */
+        var moi=D.idx[o.ma];if(!moi)return;
+        var tt=ktInfo(moi).st,thang=tt!=='cho';
+        if(thang&&!ktQuyen().admin){toast('Số liệu đã đổi, cần kho xác nhận lại trước khi phê duyệt.',true);render();return}
+        if(thang&&!window.confirm('Mã '+moi.ma+' chưa đủ xác nhận kiểm tra. Vẫn phê duyệt?')){render();return}
+        ktGui([{kt:'duyet',ma:moi.ma,dau:ktDau(moi),thang:thang}],'Đã duyệt mã '+moi.ma+'.')});
+      return}
     if(a==='bo'&&!window.confirm('Bỏ xác nhận '+KHO_KT[k]+' của mã '+o.ma+'?'))return;
-    var thang=a==='duyet'&&st!=='cho';
-    if(thang&&!window.confirm('Mã '+o.ma+' chưa đủ xác nhận kiểm tra. Vẫn phê duyệt?'))return;
-    ktGui([{kt:a,ma:o.ma,dau:dau,kho:k,thang:thang}],{kiem:'Đã xác nhận kiểm '+(KHO_KT[k]||'')+'.',duyet:'Đã duyệt mã '+o.ma+'.',bo:'Đã bỏ xác nhận.'}[a])}})}
+    ktGui([{kt:a,ma:o.ma,dau:dau,kho:k,thang:false}],'Đã bỏ xác nhận.')}})}
 /* tab Tiến độ kiểm tra */
 function viewKT(){
   if(!D.kiemtra){$('view').innerHTML='<div class="panel empty">Máy chủ chưa cài phần kiểm tra. Thêm file KiemTra.gs và 2 dòng trong Code.gs, rồi triển khai phiên bản mới.</div>';return}
@@ -1875,7 +1879,7 @@ function load(){
     st.className='stamp err';st.textContent=lastAt?'Lỗi tải · đang hiện số liệu '+lastAt:'Lỗi tải dữ liệu';
     if(D)toast('Tải lại không được: '+m,true);
     else $('view').innerHTML='<div class="panel empty">Không đọc được dữ liệu: '+esc(m)+'</div>';
-    if(S.sauTai){S.sauTai=null;ktBusy=false;toast('Đã lưu nhưng chưa xác nhận được. Tải lại rồi bấm xác nhận.',true)}
+    if(S.sauTai){S.sauTai=null;ktBusy=false;toast('Đã lưu nhưng chưa xác nhận / phê duyệt được. Tải lại rồi bấm lại.',true)}
     done()};
   loadData(function(d){
     try{
