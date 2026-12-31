@@ -503,6 +503,7 @@ button.card:hover,button.card[aria-pressed=true]{background:color-mix(in srgb,va
     <button class="nav" data-r="pl-giam" type="button"><svg viewBox="0 0 24 24"><path d="M3.5 12.5V4.5h8l9 9-8 8z"/><path d="M8 9.5h4"/></svg>Mã hàng giảm SLĐH<span class="cnt giam"></span></button>
     <button class="nav" data-r="pl-mau" type="button"><svg viewBox="0 0 24 24"><path d="M8 4l-5 3 2 4 2-1v10h10V10l2 1 2-4-5-3c-1 3-7 3-8 0z"/></svg>Mã hàng mẫu<span class="cnt mau"></span></button>
     <button class="nav" data-r="pl-vt" type="button"><svg viewBox="0 0 24 24"><path d="M3.5 12.5V4.5h8l9 9-8 8z"/><path d="M11 9v5M11 16.5v.1"/></svg>Vật tư cần xử lý<span class="cnt vt"></span></button>
+    <button class="nav" data-r="pl-dm" type="button"><svg viewBox="0 0 24 24"><path d="M3.5 12.5V4.5h8l9 9-8 8z"/><path d="M11.5 16.5v-6M9 13l2.5-2.5L14 13"/></svg>Vật tư tăng ĐM QT<span class="cnt dm"></span></button>
     <div class="grp">Dữ liệu</div>
     <button class="nav" data-r="import" type="button"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4.5 15v4.5h15V15"/></svg>Import dữ liệu</button>
   </aside></div>
@@ -1296,6 +1297,7 @@ function updBadge(){
   var lech=0,ng=S.thr/100;voiKy('tq',function(){D.orders.filter(inP).forEach(function(o){(D.matsBy[o.ma]||[]).forEach(function(m){var r=calcMat(m,o);if(r.tag==='ok'&&Math.abs(r.pct)>ng)lech++})})});
   var eq=document.querySelector('[data-r="quyettoan"] .cnt');eq.textContent=lech;eq.className='cnt'+(lech?' hot':'');
   var ev=document.querySelector('[data-r="pl-vt"] .cnt'),nv=vtRows().length;ev.textContent=nv;ev.className='cnt vt'+(nv?' hot':'');
+  var ed=document.querySelector('[data-r="pl-dm"] .cnt'),nd=dmRows().length;ed.textContent=nd;ed.className='cnt dm'+(nd?' hot':'');
   ktBadge()}
 function viewCB(){
   $('view').innerHTML='<div class="panel filters">'+fHtml()+(S.wt==='w6'?dmBar():noteBar())+'</div><div class="panel sec" id="wBody"></div>';
@@ -1341,7 +1343,7 @@ function wBodyRender(){
 }
 
 /* ================= Màn 4: Phân loại mã (từ ghi chú của tab DSSX > SL kế hoạch) ================= */
-var PLN={vt:['Vật tư cần xử lý'],xd:['Mã hàng xuất dư','Xuất dư'],sai:['Mã hàng sai DSSX','Sai DSSX'],giam:['Mã hàng giảm SLĐH','Giảm SLĐH'],mau:['Mã hàng mẫu','Mẫu']};
+var PLN={vt:['Vật tư cần xử lý'],dm:['Vật tư tăng ĐM QT'],xd:['Mã hàng xuất dư','Xuất dư'],sai:['Mã hàng sai DSSX','Sai DSSX'],giam:['Mã hàng giảm SLĐH','Giảm SLĐH'],mau:['Mã hàng mẫu','Mẫu']};
 function plRows(cat,w){return w.w2.filter(function(r){var v=D.notes['w2||'+r.o.ma+'||']||'';return v===cat||v.indexOf(cat+': ')===0})}
 /* ---- Vật tư cần xử lý: vật tư ĐANG LỆCH quá ±1% và ĐÃ LƯU ghi chú ---- */
 function theoTen(a,b){return a.r.m.vt.localeCompare(b.r.m.vt,'vi',{numeric:true})||a.o.ma.localeCompare(b.o.ma,'vi',{numeric:true})}
@@ -1375,11 +1377,32 @@ function vtPL(){
   nw.querySelectorAll('[data-vx]').forEach(function(b){b.onclick=function(){S.vx=b.dataset.vx;vtPL()}});
   nw.querySelectorAll('tr.click').forEach(function(r){openRow(r,function(){gotoQT(r.dataset.ma)})})}
 
+/* ---- Vật tư tăng ĐM QT: ĐM QT đã lưu lớn hơn ĐM bình quân (so ở 3 số lẻ như đang hiển thị) ---- */
+function dmRows(){
+  var out=[];
+  D.orders.filter(inP).forEach(function(o){(D.matsBy[o.ma]||[]).forEach(function(m){
+    var qt=ttSaved(m),g=dmGoc(m);
+    if(qt===''||g==null||!(g>0)||Math.round(qt*1000)<=Math.round(g*1000))return;
+    out.push({o:o,r:calcMat(ttApply(m),o),m:m,ma:o.ma,g:g,qt:+qt,tang:(qt-g)/g})})});
+  return out}
+function dmPL(){
+  var old=$('wBody'),nw=old.cloneNode(false);old.parentNode.replaceChild(nw,old);
+  var q=norm(S.vtw),list=dmRows().filter(function(r){return matchQ(r.o.ma)&&(!q||norm(r.m.vt).indexOf(q)>=0)}).sort(theoTen);
+  var C=function(h,f,num){return {h:h,f:f,num:num}},co=function(r){return r.r.tag==='ok'};
+  nw.innerHTML='<div class="sec-h"><div><h2>Vật tư tăng ĐM QT</h2><p>Vật tư có ĐM QT đã lưu lớn hơn ĐM bình quân. Nhu cầu và Chênh lệch tính theo ĐM QT.</p></div></div>'+
+    table([C('Mã hàng',function(r){return mh(r.o.ma)}),C('Khách hàng',function(r){return khName(r.o.kh)}),C('Ngày xuất hàng',function(r){return fd(r.o.xuat)}),C('Vật tư',function(r){return esc(r.m.vt)}),C('ĐVT',function(r){return esc(dvtGon(r.m.dvt))}),
+      C('ĐM bình quân',function(r){return fmtd(r.g,3)},1),C('ĐM QT',function(r){return '<b>'+fmtd(r.qt,3)+'</b>'},1),C('Tăng ĐM',function(r){return spct(r.tang*100)},1),
+      tongVT(C('Nhu cầu',function(r){return co(r)?fmt(r.r.need):'–'},1),function(r){return co(r)?r.r.need:0}),tongVT(C('Thực xuất',function(r){return fmt(r.m.xuat)},1),function(r){return r.m.xuat}),
+      C('Chênh lệch',function(r){return co(r)?mauVT(r.r.pct,sfmt(r.r.diff),0.01):'–'},1),C('%',function(r){return co(r)&&r.r.pct!=null?mauVT(r.r.pct,spct(r.r.pct*100),0.01):'–'},1),
+      C('Ghi chú',function(r){return vtNote(r.m)})],grpSt(list,'vật tư'),{empty:'Không có vật tư nào có ĐM QT lớn hơn ĐM bình quân.'});
+  bindNotes();lockInputs();alignSave();
+  nw.querySelectorAll('tr.click').forEach(function(r){openRow(r,function(){gotoQT(r.dataset.ma)})})}
+
 function viewPL(){
-  var vt=S.pt==='vt',ve=vt?vtPL:plRender;
+  var vt=S.pt==='vt'||S.pt==='dm',ve=S.pt==='vt'?vtPL:(S.pt==='dm'?dmPL:plRender);
   $('view').innerHTML='<div class="panel filters">'+fHtml()+(vt?vtfHtml()+noteBar():'')+'</div><div class="panel sec" id="wBody"></div>';
   bindFilter(ve,ve);
-  if(vt)$('vtw').oninput=cho(function(e){S.vtw=e.target.value.trim();vtPL()});
+  if(vt)$('vtw').oninput=cho(function(e){S.vtw=e.target.value.trim();ve()});
   ve()}
 function plRender(){
   var cat=PLN[S.pt][1],rows=plRows(cat,warnings()).filter(function(r){return matchQ(r.o.ma)});
@@ -1740,7 +1763,7 @@ function qhParts(){
 
 /* ================= Ghi chú đã lưu (mọi tab) ================= */
 /* ---------- điều hướng ---------- */
-function setFh(){var v=$('view');v.classList.toggle('nodesc',(S.route==='ks'&&['w1','w2','w3','w5','w7'].indexOf(S.wt)>=0)||(S.route==='pl'&&['xd','giam','mau'].indexOf(S.pt)>=0));v.classList.toggle('ks',S.route==='ks'||(S.route==='pl'&&S.pt==='vt'));v.classList.toggle('pl',S.route==='pl');v.classList.toggle('td',S.route==='tongquan'||S.route==='quyettoan'||S.route==='qth');var f=v.querySelector('.filters,.picker');v.style.setProperty('--fh',(f&&getComputedStyle(f).position==='sticky'?f.offsetHeight:0)+'px');alignSave()}
+function setFh(){var v=$('view');v.classList.toggle('nodesc',(S.route==='ks'&&['w1','w2','w3','w5','w7'].indexOf(S.wt)>=0)||(S.route==='pl'&&['xd','giam','mau'].indexOf(S.pt)>=0));v.classList.toggle('ks',S.route==='ks'||(S.route==='pl'&&(S.pt==='vt'||S.pt==='dm')));v.classList.toggle('pl',S.route==='pl');v.classList.toggle('td',S.route==='tongquan'||S.route==='quyettoan'||S.route==='qth');var f=v.querySelector('.filters,.picker');v.style.setProperty('--fh',(f&&getComputedStyle(f).position==='sticky'?f.offsetHeight:0)+'px');alignSave()}
 /* đưa nút Lưu vào giữa cột cuối của bảng (Ghi chú hoặc ĐM nhập) */
 function alignSave(){
   var bar=document.querySelector('#view .filters .notebar,#view .picker .notebar');if(!bar)return;
