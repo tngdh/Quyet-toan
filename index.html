@@ -503,6 +503,7 @@ button.card:hover,button.card[aria-pressed=true]{background:color-mix(in srgb,va
     <button class="nav" data-r="ks-w3" type="button"><svg viewBox="0 0 24 24"><path d="M12 3.5 21.5 20h-19z"/><path d="M12 10v4.5M12 17.5v.1"/></svg>Báo năng suất ≠ DSSX<span class="cnt"></span></button>
     <button class="nav" data-r="ks-w1" type="button"><svg viewBox="0 0 24 24"><path d="M12 3.5 21.5 20h-19z"/><path d="M12 10v4.5M12 17.5v.1"/></svg>Nhập kho TP ≠ DSSX<span class="cnt"></span></button>
     <button class="nav" data-r="ks-w6" type="button"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>Vật tư chưa điền ĐM<span class="cnt"></span></button>
+    <button class="nav" data-r="pl-dm" type="button"><svg viewBox="0 0 24 24"><path d="M3.5 12.5V4.5h8l9 9-8 8z"/><path d="M11.5 16.5v-6M9 13l2.5-2.5L14 13"/></svg>Vật tư nhập sai ĐM<span class="cnt dm"></span></button>
     <div class="grp">Phân loại</div>
     <button class="nav" data-r="qth" type="button"><svg viewBox="0 0 24 24"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9 14.5l2 2 4-4.5"/></svg>Mã hàng quyết toán<span class="cnt qth"></span></button>
     <button class="nav" data-r="pl-xd" type="button"><svg viewBox="0 0 24 24"><path d="M3.5 12.5V4.5h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.2"/></svg>Mã hàng xuất dư<span class="cnt xd"></span></button>
@@ -510,7 +511,6 @@ button.card:hover,button.card[aria-pressed=true]{background:color-mix(in srgb,va
     <button class="nav" data-r="pl-giam" type="button"><svg viewBox="0 0 24 24"><path d="M3.5 12.5V4.5h8l9 9-8 8z"/><path d="M8 9.5h4"/></svg>Mã hàng giảm SLĐH<span class="cnt giam"></span></button>
     <button class="nav" data-r="pl-mau" type="button"><svg viewBox="0 0 24 24"><path d="M8 4l-5 3 2 4 2-1v10h10V10l2 1 2-4-5-3c-1 3-7 3-8 0z"/></svg>Mã hàng mẫu<span class="cnt mau"></span></button>
     <button class="nav" data-r="pl-vt" type="button"><svg viewBox="0 0 24 24"><path d="M3.5 12.5V4.5h8l9 9-8 8z"/><path d="M11 9v5M11 16.5v.1"/></svg>Vật tư cần xử lý<span class="cnt vt"></span></button>
-    <button class="nav" data-r="pl-dm" type="button"><svg viewBox="0 0 24 24"><path d="M3.5 12.5V4.5h8l9 9-8 8z"/><path d="M11.5 16.5v-6M9 13l2.5-2.5L14 13"/></svg>Vật tư QT vượt ĐM<span class="cnt dm"></span></button>
     <div class="grp">Dữ liệu</div>
     <button class="nav" data-r="import" type="button"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4.5 15v4.5h15V15"/></svg>Import dữ liệu</button>
   </aside></div>
@@ -1395,7 +1395,7 @@ function wBodyRender(){
 }
 
 /* ================= Màn 4: Phân loại mã (từ ghi chú của tab DSSX > SL kế hoạch) ================= */
-var PLN={vt:['Vật tư cần xử lý'],dm:['Vật tư QT vượt ĐM'],xd:['Mã hàng xuất dư','Xuất dư'],sai:['Mã hàng sai DSSX','Sai DSSX'],giam:['Mã hàng giảm SLĐH','Giảm SLĐH'],mau:['Mã hàng mẫu','Mẫu']};
+var PLN={vt:['Vật tư cần xử lý'],dm:['Vật tư nhập sai ĐM'],xd:['Mã hàng xuất dư','Xuất dư'],sai:['Mã hàng sai DSSX','Sai DSSX'],giam:['Mã hàng giảm SLĐH','Giảm SLĐH'],mau:['Mã hàng mẫu','Mẫu']};
 function plRows(cat,w){return w.w2.filter(function(r){var v=D.notes['w2||'+r.o.ma+'||']||'';return v===cat||v.indexOf(cat+': ')===0})}
 /* ---- Vật tư cần xử lý: vật tư ĐANG LỆCH quá ±1% và ĐÃ LƯU ghi chú ---- */
 function theoTen(a,b){return a.r.m.vt.localeCompare(b.r.m.vt,'vi',{numeric:true})||a.o.ma.localeCompare(b.o.ma,'vi',{numeric:true})}
@@ -1429,12 +1429,12 @@ function vtPL(){
   nw.querySelectorAll('[data-vx]').forEach(function(b){b.onclick=function(){S.vx=b.dataset.vx;vtPL()}});
   nw.querySelectorAll('tr.click').forEach(function(r){openRow(r,function(){gotoQT(r.dataset.ma)})})}
 
-/* ---- Vật tư QT vượt ĐM: ĐM QT đã lưu lớn hơn ĐM bình quân (so ở 3 số lẻ như đang hiển thị) ---- */
+/* ---- Vật tư nhập sai ĐM: ĐM QT đã lưu lớn hơn ĐM bình quân (so ở 3 số lẻ như đang hiển thị) ---- */
 function dmRows(){
   var out=[];
   D.orders.filter(inP).forEach(function(o){(D.matsBy[o.ma]||[]).forEach(function(m){
     var qt=ttSaved(m),g=dmGoc(m);
-    if(qt===''||g==null||!(g>0)||Math.round(qt*1000)<=Math.round(g*1000))return;
+    if(qt===''||g==null||!(g>0)||Math.round(qt*1000)===Math.round(g*1000))return;
     /* số lượng vượt so với ĐM bình quân: Thực xuất − ĐM BQ × Doanh số (vật tư có nhập SL màu cỡ thì nhân với SL đó) */
     var sl=slCua(ttApply(m)),n=sl!=null?sl:o.ds,r={m:m,tag:n>0?'ok':'nods'};
     if(n>0){r.need=g*n;r.diff=m.xuat-r.need;r.pct=r.diff/r.need}
@@ -1443,13 +1443,16 @@ function dmRows(){
 function dmPL(){
   var old=$('wBody'),nw=old.cloneNode(false);old.parentNode.replaceChild(nw,old);
   var q=norm(S.vtw),list=dmRows().filter(function(r){return matchQ(r.o.ma)&&(!q||norm(r.m.vt).indexOf(q)>=0)}).sort(theoTen);
+  var tang=list.filter(function(r){return r.tang>0}),giam=list.filter(function(r){return r.tang<0}),f=S.dmf||'all',tong=list.length;
+  if(f!=='all')list=f==='tang'?tang:giam;
   var C=function(h,f,num){return {h:h,f:f,num:num}},co=function(r){return r.r.tag==='ok'};
-  nw.innerHTML='<div class="sec-h"><div><h2>Vật tư QT vượt ĐM</h2><p>Vật tư có ĐM QT đã lưu lớn hơn ĐM bình quân. Số lượng vượt = Thực xuất − ĐM bình quân × Doanh số (hoặc SL màu cỡ nếu vật tư có nhập).</p></div></div>'+
+  nw.innerHTML='<div class="sec-h"><div><h2>Vật tư nhập sai ĐM</h2><p>Vật tư đã sửa ĐM QT khác ĐM bình quân. SL chênh lệch = Thực xuất − ĐM bình quân × Doanh số (hoặc SL màu cỡ nếu vật tư có nhập).</p></div></div><div class="fg">'+segHtml('data-dmf',f,[['all','Tất cả ('+tong+')'],['tang','Tăng ĐM ('+tang.length+')'],['giam','Giảm ĐM ('+giam.length+')']])+'</div>'+
     table([C('Mã hàng',function(r){return mh(r.o.ma)}),C('Khách hàng',function(r){return khName(r.o.kh)}),C('Ngày xuất hàng',function(r){return fd(r.o.xuat)}),C('Vật tư',function(r){return esc(r.m.vt)}),C('ĐVT',function(r){return esc(dvtGon(r.m.dvt))}),
-      C('ĐM bình quân',function(r){return fmtd(r.g,3)},1),C('ĐM QT',function(r){return '<b>'+fmtd(r.qt,3)+'</b>'},1),C('Tăng ĐM',function(r){return spct(r.tang*100)},1),
+      C('ĐM bình quân',function(r){return fmtd(r.g,3)},1),C('ĐM QT',function(r){return '<b>'+fmtd(r.qt,3)+'</b>'},1),C('Tăng / Giảm ĐM',function(r){return '<span class="'+(r.tang>0?'am':'duong')+'">'+spct(r.tang*100)+'</span>'},1),
       tongVT(C('Nhu cầu ĐM BQ',function(r){return co(r)?fmt(r.r.need):'–'},1),function(r){return co(r)?r.r.need:0}),tongVT(C('Thực xuất',function(r){return fmt(r.m.xuat)},1),function(r){return r.m.xuat}),
-      C('SL vượt',function(r){return co(r)?mauVT(r.r.pct,sfmt(r.r.diff),0.01):'–'},1),C('%',function(r){return co(r)&&r.r.pct!=null?mauVT(r.r.pct,spct(r.r.pct*100),0.01):'–'},1),
-      C('Ghi chú',function(r){return vtNote(r.m)})],grpSt(list,'vật tư'),{empty:'Không có vật tư nào có ĐM QT lớn hơn ĐM bình quân.'});
+      C('SL chênh lệch',function(r){return co(r)?mauVT(r.r.pct,sfmt(r.r.diff),0.01):'–'},1),C('%',function(r){return co(r)&&r.r.pct!=null?mauVT(r.r.pct,spct(r.r.pct*100),0.01):'–'},1),
+      C('Ghi chú',function(r){return vtNote(r.m)})],grpSt(list,'vật tư'),{empty:'Không có vật tư nào sửa ĐM QT khác ĐM bình quân.'});
+  nw.querySelectorAll('[data-dmf]').forEach(function(b){b.onclick=function(){S.dmf=b.dataset.dmf;dmPL()}});
   bindNotes();lockInputs();alignSave();
   nw.querySelectorAll('tr.click').forEach(function(r){openRow(r,function(){gotoQT(r.dataset.ma)})})}
 
@@ -1847,7 +1850,7 @@ function render(){
   doiKy();
   var key=S.route==='ks'?'ks-'+S.wt:(S.route==='pl'?'pl-'+S.pt:S.route);
   document.querySelectorAll('.nav').forEach(function(b){if(b.dataset.r===key)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-  $('title').textContent=S.route==='ks'?'Kiểm soát · '+WN[S.wt]:(S.route==='pl'?'Phân loại · '+PLN[S.pt][0]:ROUTES[S.route]);
+  $('title').textContent=S.route==='ks'?'Kiểm soát · '+WN[S.wt]:(S.route==='pl'?(S.pt==='dm'?'Kiểm soát · ':'Phân loại · ')+PLN[S.pt][0]:ROUTES[S.route]);
   if(S.route==='quyettoan')viewQT();else if(S.route==='ks')viewCB();else if(S.route==='pl')viewPL();else if(S.route==='import')viewIM();else if(S.route==='qth')viewQH();else if(S.route==='kiemtra')viewKT();else viewTQ();
   setFh();voiKyChung(updBadge);badgeQH();
 }
