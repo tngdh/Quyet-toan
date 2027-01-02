@@ -1018,7 +1018,7 @@ function ktChay(){
     ktHang.slice().reverse().forEach(function(x){if(x.ghi&&!x.daGhi)x.ghi.cu.forEach(function(v){
       if(v.cu===undefined)delete D.notes[v.k];else D.notes[v.k]=v.cu;if(v.w7!==undefined)D.w7old[v.k]=v.w7;
       if(S.noteEdit[v.k]==null)S.noteEdit[v.k]=v.note})});
-    ktHang=[];ktDang=false;render();
+    ktHang=[];ktDang=false;S.noteMsg='';render();
     var bao=function(){toast('CHƯA LƯU được: '+t+' Hãy kiểm tra và bấm lại.',true)};
     bao();S.sauTai=bao;load()};
   var loiMang=function(e){hong((e&&e.message?e.message:String(e))+'.')};
@@ -1035,7 +1035,7 @@ function ktChay(){
 window.addEventListener('beforeunload',function(e){if(ktHang.length){e.preventDefault();e.returnValue=''}});
 /* bấm xác nhận kho hoặc phê duyệt khi còn ĐM QT / SL / ghi chú chưa lưu: lưu hết rồi gọi tiep() */
 function luuRoiLam(tiep){
-  if(ktBusy)return;
+  if(ktBusy||dangBan())return;
   if(!noteCount()&&!Object.keys(S.ttEdit).length)return tiep();
   if(Object.keys(S.ttEdit).length&&ktHang.length){toast('Đang gửi thao tác trước lên máy chủ, thử lại sau vài giây.',true);return}
   ktBusy=true;
@@ -1175,7 +1175,6 @@ function viewQT(){
    '<li>Mọi vật tư có định mức đều tính Nhu cầu và Chênh lệch. Lệch quá 1% là <i>Xuất thiếu</i> hoặc <i>Xuất vượt</i> (khi xem <i>Tất cả mã hàng</i> thì theo ngưỡng % tự đặt). Dòng đang lệch quá ±1% và đã lưu ghi chú sẽ hiện ở thẻ <i>Vật tư cần xử lý</i>. Có nhập <b>ĐM QT</b> thì Nhu cầu tính theo số đó; để trống thì dùng ĐM bình quân. Vật tư chưa có định mức gắn nhãn <i>Chưa điền ĐM</i>.</li></ul></details></div>';
   setupCombo();
   bindNotes($('qtBody'));
-  $('ttSave').onclick=ttSave;
 
   $('hh').onchange=hhDoi;
   $('vtQ').oninput=cho(function(e){S.vtq=e.target.value.trim();qtParts()});
@@ -1327,7 +1326,7 @@ function slBind(){
       if(v===cu||(v===''&&slSo(cu)==null))delete S.noteEdit[k];else S.noteEdit[k]=v;
       S.noteMsg='';nutLuu();veLai()}})}
 /* vẽ lại bảng sau khi sửa ô số, giữ con trỏ ở ô đang đứng */
-function nutLuu0(){var b=$('noteSave');if(b){b.disabled=!noteCount();b.textContent=nhanLuu()}}
+function nutLuu0(){var b=$('noteSave');if(b){b.disabled=!soCho();b.textContent=nhanLuu()}}
 function veLai(){setTimeout(function(){
   var a=document.activeElement,attr=a&&['data-sl','data-tt','data-nk','data-hh'].filter(function(x){return a.hasAttribute(x)})[0],val=attr&&a.getAttribute(attr);
   qtParts();
@@ -1347,9 +1346,18 @@ function ttInput(m,o){
   var k=ttKey(m),pend=S.ttEdit[k]!=null,v=pend?S.ttEdit[k]:ttSaved(m),ct=pend?(S.ttCt[k]||''):ctSaved(m),g=dmGoc(m),tip='Để trống thì dùng ĐM bình quân';
   var sp=slCua(m),n=sp!=null?sp:o.ds;if(v!==''&&g!=null&&n>0)tip='ĐM gốc '+fmtd(g,3)+' · chênh lệch theo ĐM gốc: '+sfmt(m.xuat-g*n);
   return '<input type="text" data-ct="'+esc(ct)+'" class="dmin dmtt'+(pend?' has':(v!==''?' on':''))+'" data-tt="'+esc(k)+'" value="'+esc(dmHien(v))+'" title="'+esc((ct?'Công thức '+ct+' · ':'')+tip+' · Nhập số hoặc công thức, ví dụ =80+30')+'" aria-label="Định mức QT">'}
-function ttButton(){var b=$('ttSave');if(!b)return;var n=Object.keys(S.ttEdit).length;b.hidden=!n;b.textContent='Lưu '+n+' ĐM';alignSave()}
+/* một nút Lưu chung cho ĐM QT, SL màu cỡ, ghi chú */
+/* ĐM đã bấm Lưu và đang gửi phía sau (S.ttGui) thì không tính là còn chờ */
+var dmDang=false;
+function dmCho(){var g=S.ttGui||{};return Object.keys(S.ttEdit).filter(function(k){return g[k]!==S.ttEdit[k]})}
+function dangBan(){if(!dmDang)return false;toast('Đang lưu định mức vừa sửa, thử lại sau vài giây.',true);return true}
+function soCho(){return noteCount()+dmCho().length}
+function ttButton(){nutLuu0();alignSave()}
 function ttBind(){
   ttButton();
+  /* đang gõ trong ô ĐM / SL thì nút Lưu sáng ngay, khỏi phải bấm ra ngoài trước */
+  document.querySelectorAll('#qtBody input.dmtt,#qtBody input[data-sl]').forEach(function(i){
+    i.addEventListener('input',function(){var n=$('noteSave');if(!n||!n.disabled||!(QUYEN.note||QUYEN.dm))return;n.disabled=false;n.textContent=(DEMO?'Lưu thử':'Lưu')+' thay đổi'})});
   document.querySelectorAll('#qtBody input.dmtt').forEach(function(t){
     /* như Excel: đứng vào ô thì thấy công thức, rời ô thì thấy kết quả */
     var hien=t.value;
@@ -1363,25 +1371,50 @@ function ttBind(){
       if(trung){v=ttSaved(m);ct=ctSaved(m);toast('ĐM QT trùng ĐM bình quân nên không lưu.'+(v!==''?' Muốn bỏ ĐM QT đã lưu thì xóa trống ô.':''))}
       var cungSo=String(v)===String(ttSaved(m))||(v!==''&&+v===+ttSaved(m));
       if(cungSo&&ct===ctSaved(m)){delete S.ttEdit[k];delete S.ttCt[k]}else{S.ttEdit[k]=v;S.ttCt[k]=ct}
-      veLai()}})}
+      S.noteMsg='';nutLuu();veLai()}})}
 /* lưu ĐM QT đang chờ (kèm công thức); ok(thông báo, lỗi lưu công thức) */
-function dmLuu(ok,fail){
+function dmLuu(ok,fail,kem,giu){
   var items=Object.keys(S.ttEdit).map(function(k){var p=k.split('||');return {ma:p[0],vt:p[1],dm:S.ttEdit[k]===''?0:+S.ttEdit[k],tt:true}});
   var cts=[];
   Object.keys(S.ttEdit).forEach(function(k){
     var p=k.split('||'),moi=S.ttCt[k]?'DM:'+S.ttCt[k]:'';
     if(moi!==String(D.notes[ctKey(k)]||''))cts.push({t:'w4',loai:'Công thức ĐM QT',ma:p[0],vt:p[1]+CT_DM,note:moi})});
+  if(kem)cts=cts.concat(kem);   /* SL / ghi chú đang chờ: gửi chung một lượt */
   saveDm(items,function(res){
     var msg='Đã lưu '+((res&&res.saved)||0)+' định mức.';
-    var xong=function(loi){S.ttEdit={};S.ttCt={};ok(msg,loi)};
+    var xong=function(loi){if(!giu){S.ttEdit={};S.ttCt={}}ok(msg,loi)};
     if(!cts.length)return xong();
     saveNotes(cts,function(){xong()},function(e){xong(e&&e.message?e.message:String(e))})
   },fail)}
-function ttSave(){
-  if(!Object.keys(S.ttEdit).length)return;
-  var b=$('ttSave');b.disabled=true;$('noteMsg').className='msg';$('noteMsg').textContent='Đang lưu…';
-  dmLuu(function(msg,loi){S.noteErr=!!loi;S.noteMsg=msg+(loi?' Chưa lưu được công thức: '+loi:'');load()},
-    function(e){b.disabled=false;$('noteMsg').className='msg err';$('noteMsg').textContent='Lưu không được: '+(e&&e.message?e.message:e)})}
+/* có sửa ĐM QT: màn hình giữ số vừa nhập và báo đã lưu ngay; gửi định mức, công thức, SL / ghi chú
+   phía sau rồi đọc lại số liệu. Lỗi thì trả về trạng thái chưa lưu để bấm lại. */
+function luuTatCa(){
+  if(dangBan())return;
+  if(ktHang.length){toast('Đang gửi thao tác trước lên máy chủ, thử lại sau vài giây.',true);return}
+  var kem=noteItems(),gui={};Object.keys(S.ttEdit).forEach(function(k){gui[k]=S.ttEdit[k]});
+  dmDang=true;S.ttGui=gui;
+  var ghi=ghiTam(kem);
+  var traGhi=function(){ghi.cu.forEach(function(v){
+    if(v.cu===undefined)delete D.notes[v.k];else D.notes[v.k]=v.cu;if(v.w7!==undefined)D.w7old[v.k]=v.w7;
+    if(S.noteEdit[v.k]==null)S.noteEdit[v.k]=v.note})};
+  var bao=function(t){toast(t,true)};
+  var hong=function(e){
+    dmDang=false;S.ttGui=null;traGhi();S.noteErr=true;S.noteMsg='Chưa lưu được';render();
+    bao('CHƯA LƯU được: '+(e&&e.message?e.message:e)+' Hãy kiểm tra và bấm lại.')};
+  /* số nào đã gửi mà không sửa tiếp thì bỏ khỏi danh sách chờ */
+  var bo=function(){Object.keys(gui).forEach(function(k){if(S.ttEdit[k]===gui[k]){delete S.ttEdit[k];delete S.ttCt[k]}});S.ttGui=null;dmDang=false};
+  var xong=function(loi){
+    if(loi){traGhi();S.noteMsg='';render()}
+    /* đang gõ dở trong ô khác thì chờ rời ô rồi mới đọc lại số liệu, để khỏi mất chữ đang gõ */
+    var doc=function(){
+      var a=document.activeElement;if(a&&a.tagName==='INPUT'&&a.closest('#view table'))return setTimeout(doc,500);
+      var sau=function(){bo();render();if(loi)bao('Đã lưu định mức, còn công thức / SL / ghi chú chưa lưu được, bấm Lưu lại: '+loi)};
+      sau.loi=function(){bo();render();bao('Đã gửi lưu nhưng chưa đọc lại được số liệu. Bấm Tải lại để kiểm tra.')};
+      S.sauTai=sau;load()};
+    doc()};
+  S.noteMsg='Đã lưu';render();
+  dmLuu(function(msg,loi){xong(loi)},hong,kem,true)}
+window.addEventListener('beforeunload',function(e){if(dmDang){e.preventDefault();e.returnValue=''}});
 function vtNote(m){
   var k=vtKey(m),has=S.noteEdit[k]!=null,v=has?S.noteEdit[k]:(D.notes[k]||'');
   return '<input type="text" class="noteIn'+(has?' has':'')+'" data-nk="'+esc(k)+'" value="'+esc(v)+'" maxlength="500" placeholder="Ghi chú nguyên nhân…" aria-label="Ghi chú">'}
@@ -1553,10 +1586,10 @@ function w2Cell(k,has,v){var p=parseW2(v);
   return '<div class="w2n"><select class="noteSel '+selCls(p.sel)+(has?' has':'')+'" data-nk="'+esc(k)+'" aria-label="Phân loại"><option value="">Chọn…</option>'+W2OPT.map(function(o){return '<option'+(p.sel===o?' selected':'')+'>'+o+'</option>'}).join('')+'</select><input type="text" class="noteIn noteOther'+(has?' has':'')+'" data-nk="'+esc(k)+'" value="'+esc(p.txt)+'" maxlength="300" placeholder="Ghi chú thêm…" aria-label="Ghi chú thêm"'+(hasExtra(p.sel)?'':' hidden')+'></div>'}
 function noteCount(){return Object.keys(S.noteEdit).length}
 function noteBar(){
-  var n=noteCount();
+  var n=soCho();
   return '<div class="notebar"><span class="msg'+(S.noteErr?' err':'')+'" id="noteMsg">'+esc(S.noteMsg)+'</span><button type="button" class="btn primary" id="noteSave"'+(n?'':' disabled')+'>'+nhanLuu()+'</button></div>'}
-function nhanLuu(){var k=Object.keys(S.noteEdit),sl=k.some(function(x){return x.indexOf('w4||')===0});return (DEMO?'Lưu thử ':'Lưu ')+k.length+(sl?' SL/ghi chú':' ghi chú')}
-function nutLuu(){var b=$('noteSave');if(!b)return;b.disabled=!noteCount();b.textContent=nhanLuu();$('noteMsg').textContent=''}
+function nhanLuu(){if(dmCho().length)return (DEMO?'Lưu thử ':'Lưu ')+soCho()+' thay đổi';var k=Object.keys(S.noteEdit),sl=k.some(function(x){return x.indexOf('w4||')===0});return (DEMO?'Lưu thử ':'Lưu ')+k.length+(sl?' SL/ghi chú':' ghi chú')}
+function nutLuu(){var b=$('noteSave');if(!b)return;b.disabled=!soCho();b.textContent=nhanLuu();$('noteMsg').textContent=''}
 function noteItems(){
     var items=Object.keys(S.noteEdit).map(function(k){var p=k.split('||');return {t:p[0],loai:p[0]==='w5'?'Ghi chú vật tư':(p[0]==='w4'?(p[2]?'SL Màu/Cỡ':'% tiêu hao'):WN[p[0]]),ma:p[1],vt:p[2]||'',note:S.noteEdit[k]}});
     items.slice().forEach(function(it){if(it.t==='w1'&&!it.note&&D.notes['w0||'+it.ma+'||'])items.push({t:'w0',loai:'Dở dang hoàn thiện',ma:it.ma,vt:'',note:''})});
@@ -1580,9 +1613,13 @@ function bindNotes(root){
     if(o){o.hidden=!hasExtra(sel);if(o.hidden)o.value=''}
     commit(k,withExtra(sel,o?o.value:''),[t,o]);if(hasExtra(sel)&&o)o.focus()});
   $('noteSave').onclick=function(){
+    if(dmCho().length)return luuTatCa();
     var items=noteItems();
     if(!items.length)return;
-    $('noteSave').disabled=true;$('noteMsg').className='msg';$('noteMsg').textContent='Đang lưu…';
+    if(dangBan())return;
+    /* chỉ có ghi chú / SL: hiện đã lưu ngay, gửi phía sau; lỗi thì trả lại và báo */
+    if(!DEMO&&D.kiemtra){ktGhiCho=ghiTam(items);S.noteMsg='Đã lưu';ktNhanh([],'');return}
+    $('noteSave').disabled=true;
     saveNotes(items,function(res){
       S.noteErr=false;
       if(res&&res.demo){items.forEach(function(it){var k=it.t+'||'+it.ma+'||'+it.vt;if(it.note)D.notes[k]=it.note;else delete D.notes[k]});S.noteEdit={};S.noteMsg='Đã áp dụng tạm '+items.length+' ghi chú (bản xem thử, chưa ghi vào Google Sheet).';render()}
@@ -1961,7 +1998,8 @@ function load(){
     st.className='stamp err';st.textContent=lastAt?'Lỗi tải · đang hiện số liệu '+lastAt:'Lỗi tải dữ liệu';
     if(D)toast('Tải lại không được: '+m,true);
     else $('view').innerHTML='<div class="panel empty">Không đọc được dữ liệu: '+esc(m)+'</div>';
-    if(S.sauTai){S.sauTai=null;ktBusy=false;toast('Chưa lưu hoặc chưa phê duyệt được. Tải lại, kiểm tra rồi bấm lại.',true)}
+    if(S.sauTai&&S.sauTai.loi){var f=S.sauTai.loi;S.sauTai=null;f()}
+    else if(S.sauTai){S.sauTai=null;ktBusy=false;toast('Chưa lưu hoặc chưa phê duyệt được. Tải lại, kiểm tra rồi bấm lại.',true)}
     done()};
   loadData(function(d){
     try{
@@ -2097,7 +2135,8 @@ function warnSheet(list){
   b.hidden=!(list&&list.length);b.textContent=b.hidden?'':list.join(' ')}
 function lockInputs(){
   var off=[];
-  if(!QUYEN.note)off.push('.noteIn','.slvt','.noteSel','.noteOther','#noteSave');
+  if(!QUYEN.note)off.push('.noteIn','.slvt','.noteSel','.noteOther');
+  if(!QUYEN.note&&!QUYEN.dm)off.push('#noteSave');   /* nút Lưu dùng chung cho ĐM và ghi chú */
   if(!QUYEN.dm)off.push('.dmin','#dmSave','#ttSave');
   if(off.length)document.querySelectorAll(off.map(function(x){return '#view '+x}).join(',')).forEach(function(el){el.disabled=true;el.title=S.cu?'Đang cập nhật số liệu…':'Bạn không có quyền sửa'})}
 /* giao diện sáng / tối: chưa chọn thì theo máy, đã chọn thì nhớ trên trình duyệt này */
