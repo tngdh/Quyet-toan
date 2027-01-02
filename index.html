@@ -927,8 +927,8 @@ function gotoQT(ma){if(!D.matsBy[ma])return;
 
 /* ================= Kiểm tra quyết toán 2 cấp: team kiểm tra -> quản lý duyệt ================= */
 var KT={chua:['Chưa kiểm tra','p-none'],mot:['Đã kiểm 1/2','p-wait'],cho:['Đã kiểm đủ','p-good'],tra:['Trả lại','p-bad'],lai:['Cần kiểm tra lại','p-thieu'],xong:['Đã duyệt','p-done']};
-/* 2 phần kiểm tra: mỗi kho một người phụ trách; lệch quá NGUONG_KT phải có ghi chú */
-var KHO_KT={nl:'Nguyên liệu',pl:'Phụ liệu'},KHO_TAT={nl:'NL',pl:'PL'},NGUONG_KT=0.03;
+/* 2 phần kiểm tra: mỗi kho một người phụ trách; lệch quá NGUONG_KT và số lượng lệch từ NGUONG_SL trở lên phải có ghi chú */
+var KHO_KT={nl:'Nguyên liệu',pl:'Phụ liệu'},KHO_TAT={nl:'NL',pl:'PL'},NGUONG_KT=0.03,NGUONG_SL=20;
 /* "dấu số liệu": đổi doanh số, số xuất hoặc định mức thì dấu đổi -> mã phải kiểm tra lại */
 function ktMats(o,k){var a=D.matsBy[o.ma]||[];return k?a.filter(function(m){return khoVT(m.vt)===KHO_KT[k]}):a}
 /* không truyền k: dấu cả mã (dùng cho Duyệt); k = nl|pl: dấu riêng từng kho */
@@ -955,15 +955,17 @@ function ktQuyen(){return (D.kiemtra&&D.kiemtra.quyen)||{}}
 function ktPill(st){return '<span class="pill '+KT[st][1]+'">'+KT[st][0]+'</span>'}
 /* cần kiểm tra: mọi mã Chờ quyết toán + mã Đã quyết toán xuất hàng từ tháng hiện tại trở đi */
 function ktBase(){return D.orders.filter(function(o){return inP(o)&&status(o)!=='run'})}
-/* lý do chưa xác nhận được phần kho k: còn dòng chưa có ĐM, hoặc lệch quá 3% mà chưa lưu ghi chú */
+/* đơn vị kg: lệch quá ngưỡng là phải ghi chú, không xét mức NGUONG_SL */
+function laKg(v){return /^\s*(kgs?|kilo[\s-]*gram(me)?s?)\s*\.?\s*$/i.test(v||'')}
+/* lý do chưa xác nhận được phần kho k: còn dòng chưa có ĐM, hoặc lệch quá 3% (số lượng lệch từ 20 trở lên, riêng kg thì mọi số lượng) mà chưa lưu ghi chú */
 function ktVuong(o,k){
   var thieu=[],nodm=[];
   ktMats(o,k).forEach(function(m){var r=calcMat(ttApply(m),o),ghi=S.noteEdit[vtKey(m)];if(ghi==null)ghi=D.notes[vtKey(m)];
     if(r.tag!=='ok')nodm.push(m.vt);
-    else if(Math.abs(r.pct)>NGUONG_KT+1e-9&&!ghi)thieu.push(m.vt)});
+    else if(Math.abs(r.pct)>NGUONG_KT+1e-9&&(laKg(m.dvt)||Math.abs(r.diff)>=NGUONG_SL-1e-9)&&!ghi)thieu.push(m.vt)});
   var ke=function(a){return a.slice(0,3).join(', ')+(a.length>3?'…':'')};
   if(nodm.length)return 'Còn '+nodm.length+' dòng '+KHO_KT[k]+' chưa có ĐM hoặc chưa tính được % lệch: '+ke(nodm);
-  if(thieu.length)return 'Còn '+thieu.length+' dòng '+KHO_KT[k]+' lệch quá ±3% chưa có ghi chú: '+ke(thieu);
+  if(thieu.length)return 'Còn '+thieu.length+' dòng '+KHO_KT[k]+' lệch quá ±3% (kg, hoặc lệch từ '+NGUONG_SL+' trở lên) chưa có ghi chú: '+ke(thieu);
   return ''}
 function ktBadge(){
   var e=document.querySelector('[data-r="kiemtra"] .cnt');if(!e)return;
